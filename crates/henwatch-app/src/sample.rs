@@ -1,7 +1,7 @@
-//! Dados de exemplo, até a janela ser ligada ao GitHub. O histórico do ElNino é real, de
+//! Dados de exemplo, para conferir as telas sem depender do GitHub. O histórico do ElNino é real, de
 //! 22 a 27 de dezembro de 2026; as versões do nexHEN e do kstuff-ng não têm data nem notas.
 //!
-//! `henwatch --exemplo vazio|falha|longo|dia` mostra as outras telas.
+//! `henwatch --exemplo normal|vazio|falha|longo|dia`
 use crate::view::{self, Known, Screen};
 use henwatch_core::{Change, Kind, Mark, Project, Report, default_projects};
 use serde::Deserialize;
@@ -22,10 +22,11 @@ pub struct Sample {
 }
 
 impl Sample {
-    pub fn from_args(args: impl Iterator<Item = String>) -> Self {
+    /// O nome depois de `--exemplo`, se foi pedido.
+    pub fn from_args(args: impl Iterator<Item = String>) -> Option<Self> {
         let args: Vec<String> = args.collect();
-        let which = args.windows(2).find(|w| w[0] == "--exemplo").map(|w| w[1].as_str()).unwrap_or_default();
-        Self::new(which)
+        let flag = args.iter().position(|a| a == "--exemplo")?;
+        Some(Self::new(args.get(flag + 1).map(String::as_str).unwrap_or_default()))
     }
 
     fn new(which: &str) -> Self {
@@ -51,19 +52,11 @@ impl Sample {
     }
 
     pub fn screen(&self) -> Screen {
-        view::screen(&self.known, self.checking, "Dados de exemplo".into())
+        Screen { sample: true, ..view::screen(&self.known, self.checking) }
     }
 
     pub fn mark_seen(&mut self) {
-        for known in &mut self.known {
-            if let Some(report) = &mut known.report {
-                if let Mark::Commit(sha) = &report.current {
-                    known.current = view::short(sha);
-                }
-                known.past.append(&mut report.changes);
-                report.binaries.clear();
-            }
-        }
+        self.known.iter_mut().for_each(Known::see);
     }
 
     /// Nomes e listas grandes, para ver se a tela aguenta.
@@ -99,6 +92,7 @@ fn elnino(project: Project) -> Known {
             rewritten: false,
             link: format!("{}/compare/{from}...{to}", project.repo.page()),
             current: Mark::Commit(to.into()),
+            label: to[..7].into(),
         }),
         project,
         failure: None,
@@ -109,8 +103,15 @@ fn elnino(project: Project) -> Known {
 
 fn quiet(project: Project, version: &str) -> Known {
     let link = format!("{}/releases", project.repo.page());
-    let report =
-        Report { changes: vec![], binaries: vec![], truncated: false, rewritten: false, link, current: Mark::Release(String::new()) };
+    let report = Report {
+        changes: vec![],
+        binaries: vec![],
+        truncated: false,
+        rewritten: false,
+        link,
+        current: Mark::Release(String::new()),
+        label: version.into(),
+    };
     Known { project, report: Some(report), failure: None, past: vec![], current: version.into() }
 }
 

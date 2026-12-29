@@ -1,6 +1,6 @@
 //! O que aparece na tela, montado a partir do que o núcleo encontrou. Só texto e ordem;
 //! as regras ficam no `henwatch-core`.
-use henwatch_core::{Change, Kind, Mark, Project, Report, Verdict};
+use henwatch_core::{Change, Kind, Project, Report, Verdict};
 use serde::Serialize;
 
 /// Quantos traços cabem na linha da maré.
@@ -11,9 +11,14 @@ const TIDE: usize = 40;
 pub struct Screen {
     /// Projetos com novidade.
     pub news: usize,
+    pub headline: String,
     pub checking: bool,
-    /// Texto do rodapé.
-    pub status: String,
+    /// Última verificação que funcionou, em segundos desde 1970. O QML escreve a hora local.
+    pub checked_at: Option<u64>,
+    /// São dados de exemplo.
+    pub sample: bool,
+    /// Algo que atrapalha o app inteiro, como não conseguir gravar.
+    pub problem: Option<String>,
     pub projects: Vec<Row>,
 }
 
@@ -38,6 +43,8 @@ pub struct Row {
     pub date: String,
     /// Aviso no alto do painel: falha ou histórico reescrito.
     pub notice: Option<String>,
+    /// O que dizer quando não há mudança para listar.
+    pub quiet: Option<&'static str>,
     pub tide: Vec<Tick>,
     pub fresh: usize,
     pub groups: Vec<Group>,
@@ -84,10 +91,32 @@ pub struct Known {
     pub current: String,
 }
 
-pub fn screen(all: &[Known], checking: bool, status: String) -> Screen {
+impl Known {
+    /// Depois de `Marcar como visto`: o que era novo vira histórico.
+    pub fn see(&mut self) {
+        let Some(report) = &mut self.report else { return };
+        self.current.clone_from(&report.label);
+        self.past.append(&mut report.changes);
+        report.binaries.clear();
+        report.truncated = false;
+        if std::mem::take(&mut report.rewritten) {
+            // Os traços antigos são de um histórico que não existe mais.
+            self.past.clear();
+        }
+    }
+}
+
+pub fn screen(all: &[Known], checking: bool) -> Screen {
     let projects: Vec<Row> = all.iter().map(|known| row(known, checking)).collect();
     let news = all.iter().filter(|k| k.report.as_ref().is_some_and(|r| r.verdict() != Verdict::UpToDate)).count();
-    Screen { news, checking, status, projects }
+    let headline = match news {
+        // Antes da primeira resposta não dá para dizer que não há nada.
+        0 if all.iter().all(|k| k.report.is_none()) => String::new(),
+        0 => "Nada novo".into(),
+        1 => "1 novidade".into(),
+        n => format!("{n} novidades"),
+    };
+    Screen { news, headline, checking, checked_at: None, sample: false, problem: None, projects }
 }
 
 fn row(known: &Known, checking: bool) -> Row {
@@ -112,6 +141,13 @@ fn row(known: &Known, checking: bool) -> Row {
         // A maior, e não a última: um commit antigo pode ter chegado agora por um PR.
         date: if changes.is_empty() { &known.past } else { changes }.iter().map(|c| c.date.clone()).max().unwrap_or_default(),
         notice: known.failure.clone().or_else(|| (verdict == Verdict::Rewritten).then(|| rewritten.into())),
+        quiet: match report {
+            Some(r) if r.changes.is_empty() && !r.rewritten => Some("Nada novo desde a última visita."),
+            Some(r) if r.changes.iter().all(|c| c.kind == Kind::Docs) && !r.rewritten => {
+                Some("Só a documentação mudou desde a última visita.")
+            }
+            _ => None,
+        },
         tide: tide(&known.past, changes),
         fresh: changes.len(),
         groups: groups(changes),
@@ -127,18 +163,9 @@ fn row(known: &Known, checking: bool) -> Row {
 
 /// `v1.50`, ou `d4d069d → c8f63be` quando chegou algo.
 fn range(current: &str, report: Option<&Report>) -> String {
-    let Some((report, last)) = report.and_then(|r| Some((r, r.changes.last()?))) else {
-        return current.into();
-    };
-    match &report.current {
-        // O commit atual pode ser um merge, que não está na lista de mudanças.
-        Mark::Commit(sha) => format!("{current} → {}", short(sha)),
-        Mark::Release(_) => format!("{current} → {}", last.title),
-    }
-}
-
-pub fn short(sha: &str) -> String {
-    sha.chars().take(7).collect()
+    let next = report.filter(|r| !r.changes.is_empty() || r.rewritten).map(|r| r.label.as_str());
+    // A primeira versão de um projeto não tem ponto anterior.
+    [Some(current), next].into_iter().flatten().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" → ")
 }
 
 /// Os últimos traços. Se só o que é novo já não cabe, ficam os mais recentes.
@@ -181,7 +208,7 @@ fn groups(changes: &[Change]) -> Vec<Group> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use henwatch_core::default_projects;
+    use henwatch_core::{Mark, default_projects};
 
     fn change(n: usize, kind: Kind) -> Change {
         Change {
@@ -206,6 +233,7 @@ mod tests {
                 rewritten: false,
                 link: "https://github.com/a/b".into(),
                 current: Mark::Commit("c8f63be0".into()),
+                label: "c8f63be".into(),
             }),
             failure: None,
             past: (0..past).map(|n| change(n, Kind::Other)).collect(),
@@ -234,7 +262,7 @@ mod tests {
     fn falha_nao_apaga_o_que_ja_se_sabia() {
         let mut known = known(2, &[Kind::Fix]);
         known.failure = Some("Sem resposta do GitHub.".into());
-        let screen = screen(&[known], false, String::new());
+        let screen = screen(&[known], false);
         let row = &screen.projects[0];
         assert_eq!(row.state, State::Failed);
         assert_eq!(row.groups[0].name, "Correções");
@@ -260,12 +288,32 @@ mod tests {
     }
 
     #[test]
-    fn o_intervalo_vai_ate_o_commit_atual() {
+    fn o_intervalo_vai_do_visto_ao_atual() {
         let mut known = known(1, &[Kind::Fix]);
         assert_eq!(row(&known, false).range, "abc1234 → c8f63be");
+        known.current.clear();
+        assert_eq!(row(&known, false).range, "c8f63be");
+    }
+
+    #[test]
+    fn sem_resposta_ainda_nao_diz_que_nao_ha_nada() {
+        let mut known = known(0, &[]);
+        known.report = None;
+        let screen = screen(&[known], true);
+        assert_eq!(screen.headline, "");
+        assert_eq!(screen.projects[0].quiet, None);
+    }
+
+    #[test]
+    fn historico_reescrito_some_depois_de_visto() {
+        let mut known = known(5, &[]);
         if let Some(report) = &mut known.report {
-            report.current = Mark::Release(String::new());
+            report.rewritten = true;
         }
-        assert_eq!(row(&known, false).range, "abc1234 → mudança 1");
+        assert_eq!(row(&known, false).state_text, "Histórico reescrito");
+        assert!(row(&known, false).notice.is_some());
+        known.see();
+        let row = row(&known, false);
+        assert_eq!((row.state, row.notice, row.tide.len(), row.range.as_str()), (State::UpToDate, None, 0, "c8f63be"));
     }
 }

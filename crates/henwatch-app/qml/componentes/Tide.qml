@@ -59,9 +59,10 @@ FocusScope {
     Column {
         visible: tide.split
         x: Math.round((tide.past + 0.5) * tide.slot)
+        y: 2
         spacing: 3
         Repeater {
-            model: 8
+            model: 7
             Rectangle {
                 width: 1
                 height: 3

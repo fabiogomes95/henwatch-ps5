@@ -115,8 +115,8 @@ Rectangle {
 
             PlainText {
                 Layout.fillWidth: true
-                visible: panel.project.groups.length === 0 && panel.project.notice === null
-                text: panel.project.fresh > 0 ? "Só a documentação mudou desde a última visita." : "Nada novo desde a última visita."
+                visible: panel.project.quiet !== null
+                text: panel.project.quiet ?? ""
             }
 
             Repeater {

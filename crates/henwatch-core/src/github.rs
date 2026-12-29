@@ -1,7 +1,7 @@
 //! Conversa com a API do GitHub. Só leitura.
 use crate::{Error, Repo, Result};
 use serde::{Deserialize, de::DeserializeOwned};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// Uma comparação grande traz o conteúdo dos arquivos junto.
 const MAX_BODY: u64 = 30 * 1024 * 1024;
@@ -31,6 +31,11 @@ pub struct Http {
 
 impl Http {
     pub fn new(token: Option<String>) -> Self {
+        // Só na compilação de teste, para abrir a janela contra um servidor local.
+        #[cfg(debug_assertions)]
+        if let Ok(base) = std::env::var("HENWATCH_API") {
+            return Self::at(&base, None, Duration::from_secs(10));
+        }
         Self::at("https://api.github.com", token, Duration::from_secs(30))
     }
 
@@ -59,6 +64,8 @@ impl Transport for Http {
         let mut reply = call.call().map_err(|_| Error::Offline)?;
         let number = |name: &str| reply.headers().get(name)?.to_str().ok()?.parse().ok();
         let (remaining, reset, retry_after) = (number("x-ratelimit-remaining"), number("x-ratelimit-reset"), number("retry-after"));
+        // O limite por excesso de pressa vem em segundos de espera, e não em horário.
+        let reset = retry_after.map(|wait: u64| unix_now().saturating_add(wait)).or(reset);
         let status = reply.status().as_u16();
         let body = match reply.body_mut().with_config().limit(MAX_BODY).read_to_vec() {
             Ok(body) => body,
@@ -135,6 +142,11 @@ impl<T: Transport> GitHub<T> {
         if is_sha(&commit.sha) { Ok(commit.sha) } else { Err(Error::BadReply) }
     }
 
+    /// Os commits até `sha`, do mais novo ao mais antigo, com os merges.
+    pub(crate) fn commits(&self, repo: &Repo, sha: &str) -> Result<Vec<Commit>> {
+        self.fetch(repo, &format!("/commits?sha={sha}&per_page=100"))
+    }
+
     /// `None` se o commit de partida sumiu, sinal de histórico reescrito.
     pub(crate) fn compare(&self, repo: &Repo, from: &str, to: &str) -> Result<Option<Comparison>> {
         match self.fetch(repo, &format!("/compare/{from}...{to}?per_page=100")) {
@@ -160,6 +172,11 @@ impl<T: Transport> GitHub<T> {
             other => Err(Error::Server(other)),
         }
     }
+}
+
+/// Segundos desde 1970. Relógio antes disso conta como zero.
+pub(crate) fn unix_now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 pub(crate) fn is_sha(raw: &str) -> bool {

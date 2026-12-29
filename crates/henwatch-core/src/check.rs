@@ -42,6 +42,8 @@ pub struct Report {
     /// Página que mostra as mudanças.
     pub link: String,
     pub current: Mark,
+    /// O ponto atual como aparece na tela: `c8f63be` ou `v1.50`. Vazio se não há versão.
+    pub label: String,
 }
 
 impl Report {
@@ -61,13 +63,19 @@ impl Report {
         self.changes.iter().filter(|c| c.kind != Kind::Docs && !entry.notified.contains(&c.id))
     }
 
-    fn quiet(link: String, current: Mark) -> Self {
-        Self { changes: vec![], binaries: vec![], truncated: false, rewritten: false, link, current }
+    fn quiet(link: String, current: Mark, label: String) -> Self {
+        Self { changes: vec![], binaries: vec![], truncated: false, rewritten: false, link, current, label }
     }
 }
 
 /// Sem `seen`, só registra o ponto de partida.
-pub(crate) fn check<T: Transport>(hub: &GitHub<T>, project: &Project, seen: Option<&Mark>) -> Result<Report> {
+/// Quantas mudanças antigas guardar para o histórico na tela.
+pub(crate) const PAST: usize = 40;
+
+/// O relatório e, quando já veio na mesma resposta, o que estava visto antes.
+type Found = (Report, Option<Vec<Change>>);
+
+pub(crate) fn check<T: Transport>(hub: &GitHub<T>, project: &Project, seen: Option<&Mark>) -> Result<Found> {
     match (project.source, seen) {
         (Source::Commits, Some(Mark::Commit(from))) => commits(hub, &project.repo, Some(from)),
         (Source::Releases, Some(Mark::Release(from))) => releases(hub, &project.repo, Some(from)),
@@ -77,19 +85,30 @@ pub(crate) fn check<T: Transport>(hub: &GitHub<T>, project: &Project, seen: Opti
     }
 }
 
-fn commits<T: Transport>(hub: &GitHub<T>, repo: &Repo, from: Option<&str>) -> Result<Report> {
+/// O que já estava visto em `mark`, do mais antigo ao mais novo. Só o acompanhamento por
+/// commit precisa perguntar; o de versões já recebe tudo junto.
+pub(crate) fn past<T: Transport>(hub: &GitHub<T>, repo: &Repo, mark: &Mark) -> Result<Vec<Change>> {
+    let Mark::Commit(sha) = mark else { return Ok(vec![]) };
+    let single = hub.commits(repo, sha)?.into_iter().filter(|c| c.parents.len() < 2);
+    let mut found: Vec<Change> = single.filter_map(|c| from_commit(repo, c)).take(PAST).collect();
+    found.reverse();
+    Ok(found)
+}
+
+fn commits<T: Transport>(hub: &GitHub<T>, repo: &Repo, from: Option<&str>) -> Result<Found> {
     let to = hub.head(repo)?;
+    let label: String = to.chars().take(7).collect();
     let page = format!("{}/commits", repo.page());
     let Some(from) = from.filter(|from| *from != to) else {
-        return Ok(Report::quiet(page, Mark::Commit(to)));
+        return Ok((Report::quiet(page, Mark::Commit(to), label), None));
     };
     // Compara por SHA, não por data: um PR antigo aceito hoje traz commits com data velha.
     let comparison = if is_sha(from) { hub.compare(repo, from, &to)? } else { None };
     let Some(comparison) = comparison else {
-        return Ok(Report { rewritten: true, ..Report::quiet(page, Mark::Commit(to)) });
+        return Ok((Report { rewritten: true, ..Report::quiet(page, Mark::Commit(to), label) }, None));
     };
     let link = format!("{}/compare/{from}...{to}", repo.page());
-    Ok(Report {
+    let report = Report {
         truncated: comparison.total_commits > comparison.commits.len(),
         // Merge não conta: os commits dele já vêm na lista.
         changes: comparison.commits.into_iter().filter(|c| c.parents.len() < 2).filter_map(|c| from_commit(repo, c)).collect(),
@@ -97,27 +116,32 @@ fn commits<T: Transport>(hub: &GitHub<T>, repo: &Repo, from: Option<&str>) -> Re
         rewritten: false,
         link,
         current: Mark::Commit(to),
-    })
+        label,
+    };
+    Ok((report, None))
 }
 
-fn releases<T: Transport>(hub: &GitHub<T>, repo: &Repo, from: Option<&str>) -> Result<Report> {
+fn releases<T: Transport>(hub: &GitHub<T>, repo: &Repo, from: Option<&str>) -> Result<Found> {
     let mut found: Vec<(String, Release)> =
         hub.releases(repo)?.into_iter().filter(|r| !r.draft).filter_map(|r| Some((r.published_at.clone()?, r))).collect();
     found.sort_by(|a, b| a.0.cmp(&b.0));
     let newest = found.last().map(|r| r.0.clone()).unwrap_or_default();
+    let label = found.last().map(|r| text::line(&r.1.tag_name, 100)).unwrap_or_default();
     let page = format!("{}/releases", repo.page());
-    let Some(from) = from else {
-        return Ok(Report::quiet(page, Mark::Release(newest)));
-    };
     let total = found.len();
-    found.retain(|r| r.0.as_str() > from);
-    Ok(Report {
+    let fresh = match from {
+        Some(from) => found.split_off(found.partition_point(|r| r.0.as_str() <= from)),
+        None => vec![],
+    };
+    let convert = |list: Vec<(String, Release)>| list.into_iter().map(|(date, r)| from_release(repo, date, r)).collect();
+    let report = Report {
         // A página inteira é nova, então pode haver mais atrás.
-        truncated: total >= 30 && found.len() == total,
-        changes: found.into_iter().map(|(date, r)| from_release(repo, date, r)).collect(),
+        truncated: total >= 30 && fresh.len() == total,
+        changes: convert(fresh),
         // Se a versão mais nova foi apagada, não volta no tempo.
-        ..Report::quiet(page, Mark::Release(newest.max(from.to_owned())))
-    })
+        ..Report::quiet(page, Mark::Release(newest.max(from.unwrap_or_default().to_owned())), label)
+    };
+    Ok((report, Some(convert(found))))
 }
 
 fn from_commit(repo: &Repo, c: Commit) -> Option<Change> {

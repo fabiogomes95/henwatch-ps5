@@ -24,7 +24,7 @@ Rectangle {
         }
         PlainText {
             Layout.fillWidth: true
-            text: bar.screen.news === 0 ? "Nada novo" : bar.screen.news === 1 ? "1 novidade" : bar.screen.news + " novidades"
+            text: bar.screen.headline
             color: Theme.textMuted
             elide: Text.ElideRight
             wrapMode: Text.NoWrap

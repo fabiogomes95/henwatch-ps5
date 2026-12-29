@@ -42,7 +42,7 @@ pacotes/                  AUR e Windows, quando existirem
 - `Visto` e `avisado` são coisas diferentes: notificar não tira a novidade da tela, só `Marcar como visto` tira.
 - Primeira execução registra o ponto de partida, sem avisar.
 - Falha em um projeto não impede os outros nem apaga o que já se sabia.
-- Sem token, o GitHub aceita 60 consultas por hora. Intervalo padrão de 60 min, mínimo de 10. Ao bater no limite, esperar o horário que o GitHub informar.
+- Sem token, o GitHub aceita 60 consultas por hora. Verifica a cada 60 min, ou em 10 se algo falhou. Ao bater no limite, esperar o horário que o GitHub informar.
 - Título, nota de versão e nome de arquivo vêm de terceiros: mostrar como texto puro, sem interpretar HTML. Abrir só link `https://github.com/`.
 - Token, se existir, fica no KWallet ou no chaveiro do sistema (no Windows, o Gerenciador de Credenciais). Nunca em arquivo ou log.
 - Sem `unwrap()`, `expect()` ou `panic!` fora de testes. Erro em português: o que houve e o que dá para fazer.
@@ -62,7 +62,7 @@ pacotes/                  AUR e Windows, quando existirem
 ## Etapas
 1. `henwatch-core` com testes. **Feita.**
 2. Janela com a lista, o painel e a linha da maré, usando dados de exemplo. **Feita.**
-3. Ligar os dois, com verificação periódica e o histórico de cada projeto.
+3. Ligar os dois, com verificação periódica e o histórico de cada projeto. **Feita.**
 4. Bandeja e notificação.
 5. `Meu console` (firmware) e `Adicionar projeto`.
 6. Pacote para o AUR.
@@ -78,6 +78,8 @@ Uma etapa por vez. Não adiantar a próxima sem o ok do Fabio.
 - `cargo test --workspace`
 - Os testes não acessam a internet: usam respostas prontas em `tests/respostas/`.
 - Contra o GitHub de verdade: `cargo run -p henwatch-core --example verificar`.
+- O `ao-vivo.yml` roda essa mesma verificação no servidor do GitHub a cada mudança no núcleo. Se falhar sozinho, pode ser o GitHub fora do ar.
+- Sem internet, na compilação de teste, `HENWATCH_API=http://127.0.0.1:PORTA` aponta a janela para um servidor local.
 - Mudou o visual: abrir com `cargo run -p henwatch-app -- --exemplo NOME` em `vazio`, `falha`, `longo` e `dia`, no claro e no escuro, só com o teclado e na janela mínima. O terminal não pode mostrar aviso do QML.
 
 ## Versões

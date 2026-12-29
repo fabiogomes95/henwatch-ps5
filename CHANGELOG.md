@@ -4,6 +4,22 @@ O que mudou em cada versão, da mais nova para a mais antiga. A numeração segu
 
 ## [Não publicado]
 
+## [0.3.0] - 2026-12-29
+
+A janela passa a mostrar o que está no GitHub. Ela ainda precisa ficar aberta para verificar.
+
+### Adicionado
+- Verificação ao abrir e a cada hora. Se algo falhar, tenta de novo em 10 minutos.
+- Histórico real de cada projeto na linha da maré, com as últimas 40 mudanças.
+- `Marcar como visto` fica guardado e vale ao reabrir o app.
+- Horário da última verificação no rodapé.
+- Espera o tempo que o GitHub pedir quando o limite de consultas acaba.
+
+### Alterado
+- Os dados de exemplo agora só aparecem com `--exemplo`.
+
+Ainda não testado no KDE Plasma nem no Windows.
+
 ## [0.2.0] - 2026-12-29
 
 A janela, ainda com dados de exemplo. A verificação de verdade continua só no terminal.
@@ -29,6 +45,7 @@ Primeira versão, só com o núcleo e em código-fonte. Ainda não há janela, p
 - Detecção de histórico reescrito pelo autor.
 - `cargo run --example verificar`, para testar no terminal. Ainda não testado contra o GitHub de verdade.
 
-[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.2.0...HEAD
+[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/fabiogomes95/henwatch-ps5/releases/tag/v0.1.0

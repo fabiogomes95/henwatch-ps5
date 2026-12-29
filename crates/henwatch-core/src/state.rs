@@ -21,6 +21,9 @@ pub enum Mark {
 pub struct Entry {
     /// Anda quando a pessoa clica em `Marcar como visto`.
     pub seen: Mark,
+    /// Como mostrar esse ponto na tela: `c8f63be` ou `v1.50`.
+    #[serde(default)]
+    pub label: String,
     /// Mudanças depois de `seen` que já viraram notificação, para não avisar duas vezes.
     #[serde(default)]
     pub notified: BTreeSet<String>,
@@ -30,6 +33,9 @@ pub struct Entry {
 pub struct State {
     #[serde(default)]
     projects: BTreeMap<String, Entry>,
+    /// Última verificação que funcionou, em segundos desde 1970.
+    #[serde(default)]
+    pub checked_at: Option<u64>,
 }
 
 impl State {
@@ -58,8 +64,8 @@ impl State {
     }
 
     /// Avança até `mark` e esquece os avisos de antes.
-    pub fn see(&mut self, repo: &Repo, mark: Mark) {
-        self.projects.insert(repo.key(), Entry { seen: mark, notified: BTreeSet::new() });
+    pub fn see(&mut self, repo: &Repo, mark: Mark, label: String) {
+        self.projects.insert(repo.key(), Entry { seen: mark, label, notified: BTreeSet::new() });
     }
 
     pub fn notify(&mut self, repo: &Repo, ids: impl IntoIterator<Item = String>) {

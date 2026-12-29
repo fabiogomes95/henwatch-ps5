@@ -1,0 +1,26 @@
+# Consulta os projetos no GitHub de verdade, para saber se o app entende as respostas de hoje.
+name: Ao vivo
+on:
+  push:
+    branches: [main]
+    paths: ['crates/henwatch-core/**', '.github/workflows/ao-vivo.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  consultar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Verificar
+        env:
+          # Só para o limite de consultas ser maior que o das máquinas compartilhadas.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cargo run --locked -p henwatch-core --example verificar
+          cargo run --locked -p henwatch-core --example verificar -- --desde 34bfec132ba5f9b212c2be34befdbd00964e2428

@@ -1,0 +1,337 @@
+[
+ {
+  "sha": "34bfec132ba5f9b212c2be34befdbd00964e2428",
+  "commit": {
+   "message": "README: mark 14.20 supported",
+   "committer": {
+    "date": "2026-12-23T11:55:55Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "ee46f54d4bb2c0bc707a8583ac0641495f7253d7"
+   }
+  ]
+ },
+ {
+  "sha": "ee46f54d4bb2c0bc707a8583ac0641495f7253d7",
+  "commit": {
+   "message": "Add pldmgr_v0.6.6 ELF payload",
+   "committer": {
+    "date": "2026-12-23T07:44:40Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "949790192f677fe4128cae58f8ef19dafe890c25"
+   }
+  ]
+ },
+ {
+  "sha": "949790192f677fe4128cae58f8ef19dafe890c25",
+  "commit": {
+   "message": "README: mark 14.10 supported",
+   "committer": {
+    "date": "2026-12-23T03:12:08Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "24dd3aa7cecc46450ffec2abcec08ddea0e29455"
+   }
+  ]
+ },
+ {
+  "sha": "24dd3aa7cecc46450ffec2abcec08ddea0e29455",
+  "commit": {
+   "message": "Skip the chain when already jailbroken (security_flags preset)",
+   "committer": {
+    "date": "2026-12-23T03:08:05Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "a7033430f9beb6339b4978fff0a90ae1fe3996c7"
+   }
+  ]
+ },
+ {
+  "sha": "a7033430f9beb6339b4978fff0a90ae1fe3996c7",
+  "commit": {
+   "message": "Extend the 14.00 userland offsets to 14.10 (identical NKWebKit/libkernel)",
+   "committer": {
+    "date": "2026-12-23T02:41:17Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "3a698036f5ec3421235d5ba784061014358aa67c"
+   }
+  ]
+ },
+ {
+  "sha": "3a698036f5ec3421235d5ba784061014358aa67c",
+  "commit": {
+   "message": "README: mark 14.00 supported; add PR Credits (n13ldo)",
+   "committer": {
+    "date": "2026-12-23T02:37:48Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "7052546d31ca46a379e70320a5cb20fc0d3a0323"
+   }
+  ]
+ },
+ {
+  "sha": "7052546d31ca46a379e70320a5cb20fc0d3a0323",
+  "commit": {
+   "message": "Always run the native chain: drop the NATIVE_EXECUTE probe branch",
+   "committer": {
+    "date": "2026-12-23T02:32:54Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "46b6d168a21fa62fd72f3e68e8523562be34f824"
+   }
+  ]
+ },
+ {
+  "sha": "46b6d168a21fa62fd72f3e68e8523562be34f824",
+  "commit": {
+   "message": "Merge pull request #12 from n13ldo/14.00-support",
+   "committer": {
+    "date": "2026-12-23T02:28:23Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "8edc2d33d1f24996c6ec2abf5e1680f36111da0f"
+   },
+   {
+    "sha": "29cbece362f607cc2f3f13878ead8a9ecde344b4"
+   }
+  ]
+ },
+ {
+  "sha": "8edc2d33d1f24996c6ec2abf5e1680f36111da0f",
+  "commit": {
+   "message": "Credit GK1899 alongside BreadJS and Ascend",
+   "committer": {
+    "date": "2026-12-23T01:19:32Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "eae5aa58ea4c95a631ab5ec4b7f91e027d170141"
+   }
+  ]
+ },
+ {
+  "sha": "eae5aa58ea4c95a631ab5ec4b7f91e027d170141",
+  "commit": {
+   "message": "Fall back to the GitHub Pages copy when src/main.js fails to load",
+   "committer": {
+    "date": "2026-12-23T01:14:59Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "510328aa07ae8ef7ecb4c20d503b25e5f686948b"
+   }
+  ]
+ },
+ {
+  "sha": "29cbece362f607cc2f3f13878ead8a9ecde344b4",
+  "commit": {
+   "message": "Make 14.00 work end-to-end: measured libwebkit-side constants",
+   "committer": {
+    "date": "2026-12-23T00:16:54Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "510328aa07ae8ef7ecb4c20d503b25e5f686948b"
+   }
+  ]
+ },
+ {
+  "sha": "510328aa07ae8ef7ecb4c20d503b25e5f686948b",
+  "commit": {
+   "message": "Show a success banner when the jailbreak completes",
+   "committer": {
+    "date": "2026-12-22T12:40:12Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "1a0dbfca00445f96fa4f18c1a1b4fecab81646bd"
+   }
+  ]
+ },
+ {
+  "sha": "1a0dbfca00445f96fa4f18c1a1b4fecab81646bd",
+  "commit": {
+   "message": "Add 14.00 and 14.10 to supported firmwares",
+   "committer": {
+    "date": "2026-12-22T11:50:39Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "192731dce3510c3d90bdb8f061833a6628d28f84"
+   }
+  ]
+ },
+ {
+  "sha": "192731dce3510c3d90bdb8f061833a6628d28f84",
+  "commit": {
+   "message": "Add '14.20' to supported firmware versions list",
+   "committer": {
+    "date": "2026-12-22T11:49:26Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "9291ff4654283ce603635aa8d2433f9e4344cc2d"
+   }
+  ]
+ },
+ {
+  "sha": "9291ff4654283ce603635aa8d2433f9e4344cc2d",
+  "commit": {
+   "message": "Autodetect firmware, show it under the brand, gate on a supported list",
+   "committer": {
+    "date": "2026-12-22T11:32:38Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "f3c6052446f2a7a14515efc52f26e85a5208a0ca"
+   }
+  ]
+ },
+ {
+  "sha": "f3c6052446f2a7a14515efc52f26e85a5208a0ca",
+  "commit": {
+   "message": "Add 14.22 support: ship elfldr build with the 14.22 firmware case",
+   "committer": {
+    "date": "2026-12-22T11:28:55Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "c0cb2c704ac689975979e55ae0cfe929c300fa5e"
+   }
+  ]
+ },
+ {
+  "sha": "c0cb2c704ac689975979e55ae0cfe929c300fa5e",
+  "commit": {
+   "message": "Fetch elfldr.elf via candidate paths (fix GitHub Pages subpath)",
+   "committer": {
+    "date": "2026-12-22T09:53:21Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "1f94a5e2989ec27c66245da85131b4c77d119d1f"
+   }
+  ]
+ },
+ {
+  "sha": "1f94a5e2989ec27c66245da85131b4c77d119d1f",
+  "commit": {
+   "message": "On-screen progress steps, red errors + restart banner, fixes",
+   "committer": {
+    "date": "2026-12-22T09:42:07Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "cd972f6eb95d17ccd54da66c7a78627bbf44750a"
+   }
+  ]
+ },
+ {
+  "sha": "cd972f6eb95d17ccd54da66c7a78627bbf44750a",
+  "commit": {
+   "message": "README: leave Secondary DNS empty",
+   "committer": {
+    "date": "2026-12-22T09:20:24Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "2b724f055498003f80550e79d387f1da5960b8af"
+   }
+  ]
+ },
+ {
+  "sha": "2b724f055498003f80550e79d387f1da5960b8af",
+  "commit": {
+   "message": "README: fix usage — browse to breadjs.github.io/elnino/ (no auto-redirect)",
+   "committer": {
+    "date": "2026-12-22T09:19:28Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "31aba8aaa19d9b160d58bc17e7eaf789e196e484"
+   }
+  ]
+ },
+ {
+  "sha": "31aba8aaa19d9b160d58bc17e7eaf789e196e484",
+  "commit": {
+   "message": "README: add DNS setup (45.56.67.85) usage steps",
+   "committer": {
+    "date": "2026-12-22T09:18:57Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "acc2e0485568ec3c4ef7842fbca674f59271642c"
+   }
+  ]
+ },
+ {
+  "sha": "acc2e0485568ec3c4ef7842fbca674f59271642c",
+  "commit": {
+   "message": "README: short overview, firmware support table, credits",
+   "committer": {
+    "date": "2026-12-22T09:18:30Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "817972a4e9463f0c46c1e6259ae45da201d3519b"
+   }
+  ]
+ },
+ {
+  "sha": "817972a4e9463f0c46c1e6259ae45da201d3519b",
+  "commit": {
+   "message": "Add ElNino 14.23 chain: branded page, src/ modular chain, probing off",
+   "committer": {
+    "date": "2026-12-22T09:17:31Z"
+   }
+  },
+  "parents": [
+   {
+    "sha": "1dd15b61c744e646aac1f32e9708ae62531f4677"
+   }
+  ]
+ },
+ {
+  "sha": "1dd15b61c744e646aac1f32e9708ae62531f4677",
+  "commit": {
+   "message": "Initial commit",
+   "committer": {
+    "date": "2026-12-19T22:02:54Z"
+   }
+  },
+  "parents": []
+ }
+]

@@ -9,6 +9,16 @@ Window {
     readonly property var view: JSON.parse(watcher.screen)
     readonly property bool empty: view.projects.length === 0
 
+    // "Verificado às 17:20", ou com o dia se não foi hoje.
+    function checkedText(seconds) {
+        if (seconds === null)
+            return "Ainda não verificado";
+        const when = new Date(seconds * 1000);
+        const locale = Qt.locale("pt_BR");
+        const hour = when.toLocaleTimeString(locale, "HH:mm");
+        return when.toDateString() === new Date().toDateString() ? "Verificado às " + hour : "Verificado em " + when.toLocaleDateString(locale, "d 'de' MMMM") + ", às " + hour;
+    }
+
     width: 960
     height: 640
     minimumWidth: 720
@@ -19,7 +29,18 @@ Window {
 
     Watcher {
         id: watcher
-        Component.onCompleted: Theme.mono = monoFamily
+        Component.onCompleted: {
+            Theme.mono = monoFamily;
+            tick();
+        }
+    }
+
+    // O Rust decide se já é hora. Olhar a cada meio minuto também resolve quando o PC volta da suspensão.
+    Timer {
+        interval: 30000
+        repeat: true
+        running: true
+        onTriggered: watcher.tick()
     }
 
     Shortcut {
@@ -69,6 +90,7 @@ Window {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: window.empty
+            message: window.view.problem ?? "Nenhum projeto acompanhado."
         }
 
         Rectangle {
@@ -83,8 +105,8 @@ Window {
             PlainText {
                 id: status
                 anchors { left: parent.left; right: parent.right; leftMargin: 16; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                text: window.view.checking ? "Verificando" : window.view.status
-                color: Theme.textMuted
+                text: window.view.checking ? "Verificando" : window.view.sample ? "Dados de exemplo" : window.empty ? "" : window.view.problem ?? window.checkedText(window.view.checkedAt)
+                color: window.view.problem !== null && !window.view.checking ? Theme.danger : Theme.textMuted
                 font.pointSize: Theme.sizeSmall
                 elide: Text.ElideRight
                 wrapMode: Text.NoWrap

@@ -2,7 +2,7 @@
 
 Avisa quando os projetos de homebrew do PS5 mudam no GitHub: ElNino, nexHEN e kstuff-ng. Mostra o que chegou desde a sua última visita e separa firmware e correções do resto.
 
-> **Em construção.** A janela existe, mas ainda mostra dados de exemplo. A ligação com o GitHub é a próxima etapa.
+> **Em construção.** Já verifica o GitHub a cada hora, mas só com a janela aberta. Notificação, ícone na bandeja e instalador vêm nas próximas versões.
 
 ![Janela do HENwatch no tema claro](docs/img/claro.png)
 
@@ -26,7 +26,9 @@ sudo apt install build-essential libgl-dev qt6-base-dev qt6-declarative-dev qt6-
 cargo run -p henwatch-app
 ```
 
-Para ver as outras telas, acrescente `-- --exemplo` com `vazio`, `falha`, `longo` ou `dia`.
+Na primeira vez, o app só registra o ponto de partida: as novidades aparecem a partir daí. O que você já viu fica em `~/.local/share/henwatch/estado.json`.
+
+Para ver as telas com dados de exemplo, acrescente `-- --exemplo` com `normal`, `vazio`, `falha`, `longo` ou `dia`.
 
 ## Testar o núcleo no terminal
 
@@ -44,7 +46,7 @@ cargo run -p henwatch-core --example verificar -- --desde 34bfec132ba5f9b212c2be
 
 ## English
 
-PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. Work in progress: the window still shows sample data.
+PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. Work in progress: it checks every hour while the window is open; notifications, tray icon and installers come next.
 
 ## Aviso
 

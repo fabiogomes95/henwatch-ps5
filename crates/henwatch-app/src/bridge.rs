@@ -22,6 +22,10 @@ pub mod qobject {
         #[cxx_name = "checkNow"]
         fn check_now(self: Pin<&mut Self>);
 
+        /// Consulta se já for hora. A janela chama de tempos em tempos.
+        #[qinvokable]
+        fn tick(self: Pin<&mut Self>);
+
         /// Marca como visto o que está na tela.
         #[qinvokable]
         #[cxx_name = "markSeen"]
@@ -31,7 +35,7 @@ pub mod qobject {
     impl cxx_qt::Threading for Watcher {}
 }
 
-use crate::{sample::Sample, view::Screen};
+use crate::{live::Live, sample::Sample, view::Screen};
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 use std::{pin::Pin, time::Duration};
@@ -39,44 +43,85 @@ use std::{pin::Pin, time::Duration};
 pub struct WatcherRust {
     screen: QString,
     mono_family: QString,
-    sample: Sample,
+    data: Data,
+}
+
+/// O GitHub, ou os exemplos de `--exemplo`.
+enum Data {
+    Live(Box<Live>),
+    Sample(Sample),
+}
+
+impl Data {
+    fn screen(&self) -> Screen {
+        match self {
+            Self::Live(live) => live.screen(),
+            Self::Sample(sample) => sample.screen(),
+        }
+    }
 }
 
 impl Default for WatcherRust {
     fn default() -> Self {
-        let sample = Sample::from_args(std::env::args());
-        Self { screen: json(&sample.screen()), mono_family: qobject::fixed_font_family(), sample }
+        let data = Sample::from_args(std::env::args()).map_or_else(|| Data::Live(Box::new(Live::open())), Data::Sample);
+        Self { screen: json(&data.screen()), mono_family: qobject::fixed_font_family(), data }
     }
 }
 
 impl qobject::Watcher {
     fn check_now(mut self: Pin<&mut Self>) {
-        if self.sample.checking {
-            return;
-        }
-        self.as_mut().rust_mut().sample.checking = true;
-        self.as_mut().refresh();
-        // Por enquanto só espera. Já é o caminho da consulta de verdade: fora da linha da janela.
+        // O `queue` só falha se a janela já fechou, e aí não há o que atualizar.
         let window = self.qt_thread();
-        std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(1200));
-            // Só falha se a janela já fechou.
-            window
-                .queue(|mut watcher| {
-                    watcher.as_mut().rust_mut().sample.checking = false;
-                    watcher.refresh();
-                })
-                .ok();
-        });
+        match &mut self.as_mut().rust_mut().data {
+            Data::Live(live) => {
+                let Some(worker) = live.start() else { return };
+                std::thread::spawn(move || {
+                    let answer = worker.check();
+                    window
+                        .queue(move |mut watcher| {
+                            if let Data::Live(live) = &mut watcher.as_mut().rust_mut().data {
+                                live.finish(answer);
+                            }
+                            watcher.refresh();
+                        })
+                        .ok();
+                });
+            }
+            Data::Sample(sample) if sample.checking => return,
+            Data::Sample(sample) => {
+                sample.checking = true;
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_millis(1200));
+                    window
+                        .queue(|mut watcher| {
+                            if let Data::Sample(sample) = &mut watcher.as_mut().rust_mut().data {
+                                sample.checking = false;
+                            }
+                            watcher.refresh();
+                        })
+                        .ok();
+                });
+            }
+        }
+        self.refresh();
+    }
+
+    fn tick(self: Pin<&mut Self>) {
+        if matches!(&self.data, Data::Live(live) if live.is_time()) {
+            self.check_now();
+        }
     }
 
     fn mark_seen(mut self: Pin<&mut Self>) {
-        self.as_mut().rust_mut().sample.mark_seen();
+        match &mut self.as_mut().rust_mut().data {
+            Data::Live(live) => live.mark_seen(),
+            Data::Sample(sample) => sample.mark_seen(),
+        }
         self.refresh();
     }
 
     fn refresh(mut self: Pin<&mut Self>) {
-        let screen = json(&self.sample.screen());
+        let screen = json(&self.data.screen());
         self.as_mut().rust_mut().screen = screen;
         self.screen_changed();
     }
