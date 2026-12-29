@@ -4,6 +4,21 @@ O que mudou em cada versão, da mais nova para a mais antiga. A numeração segu
 
 ## [Não publicado]
 
+## [0.4.0] - 2026-12-29
+
+O app passa a trabalhar de fundo: você fecha a janela e ele continua avisando.
+
+### Adicionado
+- Ícone na bandeja do sistema. Fechar a janela a esconde ali, e o app segue verificando.
+- Notificação do sistema quando chega firmware ou correção, se a janela não estiver em foco.
+- Menu do ícone: abrir, verificar agora e sair.
+- O ícone ganha um ponto âmbar quando há algo que vale atualizar.
+
+### Alterado
+- Fechar a janela não fecha mais o app. Para sair, use "Sair" no menu do ícone.
+
+No KDE, a bandeja e as notificações usam o StatusNotifierItem. Testado com uma bandeja no Linux; ainda não testado no Plasma de verdade nem no Windows.
+
 ## [0.3.0] - 2026-12-29
 
 A janela passa a mostrar o que está no GitHub. Ela ainda precisa ficar aberta para verificar.
@@ -45,7 +60,8 @@ Primeira versão, só com o núcleo e em código-fonte. Ainda não há janela, p
 - Detecção de histórico reescrito pelo autor.
 - `cargo run --example verificar`, para testar no terminal. Ainda não testado contra o GitHub de verdade.
 
-[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.3.0...HEAD
+[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/fabiogomes95/henwatch-ps5/releases/tag/v0.1.0

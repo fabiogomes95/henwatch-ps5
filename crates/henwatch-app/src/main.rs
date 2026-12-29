@@ -8,9 +8,11 @@ mod sample;
 mod view;
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
+use cxx_qt_lib_extras::QApplication;
 
 fn main() -> std::process::ExitCode {
-    let mut app = QGuiApplication::new();
+    // QApplication (não QGuiApplication): a bandeja nativa precisa do módulo Widgets.
+    let mut app = QApplication::new();
     // É por este nome que o Plasma liga a janela ao ícone do menu.
     QGuiApplication::set_desktop_file_name(&QString::from("io.github.fabiogomes95.henwatch"));
     if let Some(mut app) = app.as_mut() {

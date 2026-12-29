@@ -59,6 +59,9 @@ O componente próprio. Mostra os commits de um projeto na ordem em que chegaram.
 - Painel, nesta ordem: nome, commits comparados, linha da maré, mudanças por tipo e link.
 - Rodapé: hora da última verificação.
 - `F5` verifica agora.
+- Fechar a janela a esconde na bandeja; o app continua verificando. Sair é pelo menu do ícone.
+- Notificação do sistema quando chega novidade, se a janela não estiver em foco. Título "HENwatch", corpo como "ElNino: 2 novidades".
+- Ícone da bandeja: a linha da maré. Com algo a atualizar, ganha um ponto âmbar.
 - `Adicionar projeto`, `Informar firmware` e o filtro do console entram na etapa 5. Antes disso, não aparecem.
 - **Vazia:** `Nenhum projeto acompanhado.` e `Adicionar projeto`.
 

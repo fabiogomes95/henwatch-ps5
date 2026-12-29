@@ -1,5 +1,5 @@
 //! Os dados de verdade: o `Monitor` do núcleo e o que ele já respondeu.
-use crate::view::{self, Known, Screen};
+use crate::view::{self, Known, Note, Screen};
 use henwatch_core::{Checked, Error, GitHub, Http, Monitor, Project, Report, Result, default_projects};
 use std::{
     path::PathBuf,
@@ -10,6 +10,12 @@ use std::{
 /// Além disso, o relógio do sistema andou para trás, e esperar não faz sentido.
 const TOO_FAR: u64 = 2 * 60 * 60;
 
+/// Uma notificação pronta e os resultados a confirmar depois que ela sair.
+struct Pending {
+    note: (String, String),
+    checked: Vec<Checked>,
+}
+
 pub struct Live {
     /// Vazio se o arquivo com o que já foi visto não abriu.
     worker: Option<Worker>,
@@ -18,6 +24,8 @@ pub struct Live {
     checked_at: Option<u64>,
     next_check: u64,
     problem: Option<String>,
+    /// Novidades que ainda não viraram notificação na tela.
+    pending: Option<Pending>,
 }
 
 /// A parte que trabalha fora da linha da janela.
@@ -37,7 +45,7 @@ pub struct Answer {
 impl Live {
     pub fn open() -> Self {
         let monitor = state_path().and_then(|path| Monitor::open(GitHub::new(None), path));
-        let mut live = Self { worker: None, known: vec![], checking: false, checked_at: None, next_check: 0, problem: None };
+        let mut live = Self { worker: None, known: vec![], checking: false, checked_at: None, next_check: 0, problem: None, pending: None };
         match monitor {
             Ok(monitor) => {
                 let projects = default_projects();
@@ -60,7 +68,20 @@ impl Live {
     }
 
     pub fn screen(&self) -> Screen {
-        Screen { checked_at: self.checked_at, problem: self.problem.clone(), ..view::screen(&self.known, self.checking) }
+        let notification = self.pending.as_ref().map(|p| Note { title: p.note.0.clone(), body: p.note.1.clone() });
+        Screen { checked_at: self.checked_at, problem: self.problem.clone(), notification, ..view::screen(&self.known, self.checking) }
+    }
+
+    /// Confirma que a notificação já saiu, para não avisar de novo o mesmo.
+    pub fn notified(&mut self) {
+        let Some(pending) = self.pending.take() else { return };
+        let Some(worker) = self.worker.clone() else { return };
+        let mut monitor = worker.lock();
+        for checked in &pending.checked {
+            if let Err(e) = monitor.confirm_notified(checked) {
+                self.problem = Some(e.to_string());
+            }
+        }
     }
 
     pub fn is_time(&self) -> bool {
@@ -85,15 +106,18 @@ impl Live {
         match answer.checked {
             Ok(all) => {
                 self.problem = None;
-                for (known, checked) in self.known.iter_mut().zip(all) {
+                for (known, checked) in self.known.iter_mut().zip(&all) {
                     update(known, checked);
                 }
+                self.pending = notification(&all).map(|note| Pending { note, checked: all });
             }
             Err(e) => self.problem = Some(e.to_string()),
         }
     }
 
     pub fn mark_seen(&mut self) {
+        // O que estava para notificar já vai ser visto.
+        self.pending = None;
         // Durante uma verificação o Monitor está ocupado, e esperar travaria a janela.
         let Some(worker) = self.worker.clone().filter(|_| !self.checking) else { return };
         let mut monitor = worker.lock();
@@ -121,20 +145,36 @@ impl Worker {
     }
 }
 
-fn update(known: &mut Known, checked: Checked) {
-    match checked.result {
+fn update(known: &mut Known, checked: &Checked) {
+    match &checked.result {
         Ok(report) => {
             known.failure = None;
             // Sem novidade, o ponto visto e o atual são o mesmo.
-            if is_quiet(&report) {
+            if is_quiet(report) {
                 known.current.clone_from(&report.label);
             }
-            known.report = Some(report);
-            known.past = checked.past;
+            known.report = Some(report.clone());
+            known.past.clone_from(&checked.past);
         }
         // O que já estava na tela continua.
         Err(e) => known.failure = Some(e.to_string()),
     }
+}
+
+/// Monta a notificação a partir do que chegou. `None` se não há nada a avisar.
+fn notification(all: &[Checked]) -> Option<(String, String)> {
+    let mut parts = vec![];
+    for checked in all {
+        let rewritten = matches!(&checked.result, Ok(r) if r.rewritten);
+        let phrase = match (checked.fresh.len(), rewritten) {
+            (0, false) => continue,
+            (0, true) => "histórico reescrito".to_owned(),
+            (1, _) => "1 novidade".to_owned(),
+            (n, _) => format!("{n} novidades"),
+        };
+        parts.push(format!("{}: {phrase}", checked.project.name));
+    }
+    (!parts.is_empty()).then(|| ("HENwatch".to_owned(), parts.join("; ")))
 }
 
 fn is_quiet(report: &Report) -> bool {

@@ -53,6 +53,10 @@ pacotes/                  AUR e Windows, quando existirem
 - Texto só pelo `PlainText`, que nunca interpreta HTML.
 - Todo arquivo importa `io.github.fabiogomes95.henwatch`; sem isso o `Theme` não é achado.
 - Nome de propriedade não começa com `on` seguido de maiúscula: o QML entende como sinal.
+- A bandeja e a notificação vêm do `Qt.labs.platform` (no KDE, o StatusNotifierItem). Por isso o app usa `QApplication` (não `QGuiApplication`) e liga o módulo `Widgets`.
+- Ícones da bandeja em `qml/icones/`, registrados pelo `icones.qrc`, em `qrc:/henwatch/`.
+- Fechar a janela não fecha o app: `onClosing` esconde e ele segue na bandeja. Sair é só pelo menu do ícone.
+- A notificação só é confirmada (`notified`) depois de sair, para não repetir.
 
 ## Visual
 - Seguir o `docs/DESIGN.md` e o `docs/DESIGN-BASE.md`. Leia os dois antes de mexer em QML.
@@ -63,7 +67,7 @@ pacotes/                  AUR e Windows, quando existirem
 1. `henwatch-core` com testes. **Feita.**
 2. Janela com a lista, o painel e a linha da maré, usando dados de exemplo. **Feita.**
 3. Ligar os dois, com verificação periódica e o histórico de cada projeto. **Feita.**
-4. Bandeja e notificação.
+4. Bandeja e notificação. **Feita.**
 5. `Meu console` (firmware) e `Adicionar projeto`.
 6. Pacote para o AUR.
 7. Windows: instalador, bandeja e notificação de lá.

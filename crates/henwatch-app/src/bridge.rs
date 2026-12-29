@@ -30,6 +30,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "markSeen"]
         fn mark_seen(self: Pin<&mut Self>);
+
+        /// Confirma que a notificação de novidades já saiu.
+        #[qinvokable]
+        fn notified(self: Pin<&mut Self>);
     }
 
     impl cxx_qt::Threading for Watcher {}
@@ -116,6 +120,13 @@ impl qobject::Watcher {
         match &mut self.as_mut().rust_mut().data {
             Data::Live(live) => live.mark_seen(),
             Data::Sample(sample) => sample.mark_seen(),
+        }
+        self.refresh();
+    }
+
+    fn notified(mut self: Pin<&mut Self>) {
+        if let Data::Live(live) = &mut self.as_mut().rust_mut().data {
+            live.notified();
         }
         self.refresh();
     }

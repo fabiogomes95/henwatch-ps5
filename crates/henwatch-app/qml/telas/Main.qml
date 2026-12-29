@@ -8,6 +8,14 @@ Window {
 
     readonly property var view: JSON.parse(watcher.screen)
     readonly property bool empty: view.projects.length === 0
+    // Mostra o aviso da bandeja uma vez por sessão, no primeiro fechamento.
+    property bool hintShown: false
+
+    function showWindow() {
+        window.show();
+        window.raise();
+        window.requestActivate();
+    }
 
     // "Verificado às 17:20", ou com o dia se não foi hoje.
     function checkedText(seconds) {
@@ -27,12 +35,42 @@ Window {
     title: "HENwatch"
     color: Theme.bg
 
+    // Fechar a janela não fecha o app: ele continua na bandeja verificando.
+    onClosing: (close) => {
+        if (tray.available) {
+            close.accepted = false;
+            window.hide();
+            if (!window.hintShown) {
+                window.hintShown = true;
+                tray.notify("HENwatch", "Continua rodando na bandeja. Para sair, use o menu do ícone.");
+            }
+        }
+    }
+
+    // Quando chega novidade, avisa pelo sistema (se a janela não estiver em foco) e confirma.
+    onViewChanged: {
+        const note = window.view.notification;
+        if (note) {
+            if (!window.active)
+                tray.notify(note.title, note.body);
+            watcher.notified();
+        }
+    }
+
     Watcher {
         id: watcher
         Component.onCompleted: {
             Theme.mono = monoFamily;
             tick();
         }
+    }
+
+    Tray {
+        id: tray
+        screen: window.view
+        onOpenRequested: window.showWindow()
+        onCheckRequested: watcher.checkNow()
+        onQuitRequested: Qt.quit()
     }
 
     // O Rust decide se já é hora. Olhar a cada meio minuto também resolve quando o PC volta da suspensão.

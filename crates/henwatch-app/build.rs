@@ -14,11 +14,15 @@ fn main() {
             "qml/componentes/PlainText.qml",
             "qml/telas/EmptyScreen.qml",
             "qml/componentes/ThinScrollBar.qml",
+            "qml/componentes/Tray.qml",
         ]);
     CxxQtBuilder::new_qml_module(module)
         // O macOS exige; nos outros não muda nada.
         .qt_module("Network")
+        // A bandeja nativa (Qt.labs.platform) pede o módulo Widgets.
+        .qt_module("Widgets")
         .include_dir("include")
+        .qrc("qml/icones/icones.qrc")
         .files(["src/bridge.rs"])
         .build();
     println!("cargo::rerun-if-changed=include/system_font.h");

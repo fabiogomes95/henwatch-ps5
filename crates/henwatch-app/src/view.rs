@@ -19,7 +19,16 @@ pub struct Screen {
     pub sample: bool,
     /// Algo que atrapalha o app inteiro, como não conseguir gravar.
     pub problem: Option<String>,
+    /// Uma notificação do sistema a disparar. A janela dispara e confirma.
+    pub notification: Option<Note>,
     pub projects: Vec<Row>,
+}
+
+/// O texto de uma notificação do sistema.
+#[derive(Debug, Serialize)]
+pub struct Note {
+    pub title: String,
+    pub body: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -116,7 +125,7 @@ pub fn screen(all: &[Known], checking: bool) -> Screen {
         1 => "1 novidade".into(),
         n => format!("{n} novidades"),
     };
-    Screen { news, headline, checking, checked_at: None, sample: false, problem: None, projects }
+    Screen { news, headline, checking, checked_at: None, sample: false, problem: None, notification: None, projects }
 }
 
 fn row(known: &Known, checking: bool) -> Row {
