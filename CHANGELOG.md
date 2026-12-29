@@ -12,7 +12,10 @@ Você escolhe o que acompanhar e diz qual é o firmware do seu console.
 - Tela de configurações, na engrenagem, com o firmware do seu PS5 escolhido numa lista.
 - `Avisar só do que afeta meu console`: esconde o firmware que não cobre a sua versão e diz quantas mudanças escondeu. Correções continuam aparecendo.
 
-Firmware novo entra na lista junto com uma versão nova do app. Ainda não testado no Plasma de verdade nem no Windows.
+### Alterado
+- Passar o mouse num traço da linha do tempo mostra também o tipo da mudança. A legenda fixa embaixo dela saiu.
+
+Firmware novo entra na lista junto com uma versão nova do app. Testado no KDE Plasma; ainda não testado no Windows.
 
 ## [0.4.0] - 2026-12-29
 

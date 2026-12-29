@@ -107,12 +107,6 @@ Rectangle {
                         font { pointSize: Theme.sizeSmall; weight: Font.DemiBold }
                     }
                 }
-                PlainText {
-                    Layout.fillWidth: true
-                    text: "Acima da linha, firmware e correções. Abaixo, o resto."
-                    color: Theme.textMuted
-                    font.pointSize: Theme.sizeSmall
-                }
             }
 
             PlainText {

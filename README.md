@@ -2,7 +2,7 @@
 
 Avisa quando os projetos de homebrew do PS5 mudam no GitHub: ElNino, nexHEN, kstuff-ng e os que você adicionar. Mostra o que chegou desde a sua última visita e separa firmware e correções do resto.
 
-> **Em construção.** Já fica na bandeja verificando de fundo e avisa por notificação. Falta o instalador e o teste no Plasma de verdade.
+> **Em construção.** Já fica na bandeja verificando de fundo e avisa por notificação. Testado no KDE Plasma. Falta o instalador.
 
 ![Janela do HENwatch no tema claro](docs/img/claro.png)
 

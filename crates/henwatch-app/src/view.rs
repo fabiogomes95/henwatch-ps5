@@ -81,6 +81,8 @@ pub struct Row {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tick {
+    /// O tipo, no singular.
+    pub kind: &'static str,
     /// Firmware e correção ficam acima da linha.
     pub above: bool,
     pub docs: bool,
@@ -251,6 +253,14 @@ fn tide(past: &[Change], fresh: &[Change]) -> Vec<Tick> {
     let all = past.iter().map(|c| (c, false)).chain(fresh.iter().map(|c| (c, true)));
     all.skip((past.len() + fresh.len()).saturating_sub(TIDE))
         .map(|(c, fresh)| Tick {
+            kind: match c.kind {
+                Kind::Firmware => "Firmware",
+                Kind::Fix => "Correção",
+                Kind::Feature => "Novidade",
+                Kind::Performance => "Desempenho",
+                Kind::Other => "Outra mudança",
+                Kind::Docs => "Documentação",
+            },
             above: matches!(c.kind, Kind::Firmware | Kind::Fix),
             docs: c.kind == Kind::Docs,
             fresh,
@@ -324,6 +334,7 @@ mod tests {
         let row = row(&known(50, &[Kind::Fix, Kind::Docs]), false);
         assert_eq!(row.tide.len(), TIDE);
         assert_eq!(row.tide[0].title, "mudança 12");
+        assert_eq!([row.tide[0].kind, row.tide[38].kind, row.tide[39].kind], ["Outra mudança", "Correção", "Documentação"]);
         assert_eq!(row.tide.iter().filter(|t| t.fresh).count(), 2);
         assert!(row.tide[38].above && !row.tide[39].above && row.tide[39].docs);
     }

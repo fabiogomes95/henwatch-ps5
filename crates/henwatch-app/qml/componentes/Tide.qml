@@ -32,7 +32,7 @@ FocusScope {
     Accessible.role: Accessible.Graphic
     Accessible.focusable: true
     Accessible.name: ticks.length === 0 ? "" : ticks.length + " mudanças desde " + day(ticks[0].date) + "; " + (fresh === 1 ? "1 nova" : fresh + " novas")
-    Accessible.description: pointed < 0 ? "" : ticks[pointed].title + ", " + day(ticks[pointed].date)
+    Accessible.description: pointed < 0 ? "" : ticks[pointed].title + ", " + ticks[pointed].kind + ", " + day(ticks[pointed].date)
 
     Rectangle {
         y: 21
@@ -116,7 +116,7 @@ FocusScope {
                 PlainText {
                     id: date
                     width: parent.width
-                    text: tip.tick ? tide.day(tip.tick.date) : ""
+                    text: tip.tick ? tip.tick.kind + " · " + tide.day(tip.tick.date) : ""
                     color: Theme.textMuted
                     font.pointSize: Theme.sizeSmall
                 }
