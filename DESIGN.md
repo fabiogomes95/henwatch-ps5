@@ -1,0 +1,67 @@
+# Design do HENwatch PS5
+
+Segue o [`DESIGN-BASE.md`](DESIGN-BASE.md). Aqui fica só o que é deste app.
+
+A tela responde a uma pergunta: **mudou algo que vale a pena atualizar?**
+
+## Cores
+
+Neutras. O acento é o próprio claro ou escuro da tela, então a única cor visível é a dos estados.
+
+| Token | Escuro | Claro | Uso |
+| --- | --- | --- | --- |
+| `bg` | `#121312` | `#E6E8E5` | Painel e linha selecionada |
+| `surface` | `#1B1C1B` | `#F6F7F5` | Lista, barra superior, barra de status |
+| `raised` | `#262826` | `#FFFFFF` | Botão secundário |
+| `line` | `#313331` | `#CDD0CB` | Divisória |
+| `line_strong` | `#757873` | `#70746E` | Borda de controle, traço já visto |
+| `text` | `#E9EAE6` | `#1B1D1A` | Conteúdo |
+| `text_muted` | `#A7AAA4` | `#515550` | Metadado |
+| `accent` | `#E6E6DF` | `#262825` | Botão principal, caixa marcada, foco, traço novo |
+| `on_accent` | `#181917` | `#F6F7F5` | Texto sobre o acento |
+| `ok` | `#93C9A1` | `#2C6E40` | Ícone de `Em dia` |
+| `warning` | `#EEB366` | `#875000` | `Vale atualizar` |
+| `danger` | `#F2948A` | `#A8321F` | `Não deu certo` |
+
+Pior caso nas três superfícies: texto 12,3:1, texto apagado 6,2:1, estados 5,0:1 e `line_strong` 3,3:1.
+
+## Linha da maré
+
+O componente próprio. Mostra os commits de um projeto na ordem em que chegaram.
+
+- Cada traço é um commit. Merge não conta.
+- Acima da linha: firmware e correções. Abaixo: o resto. Documentação tem meia altura.
+- O tracejado vertical marca a última visita. O que veio depois fica em `accent`, com 4 px; o que já foi visto, em `line_strong`, com 2 px.
+- Mostra os últimos 40. Embaixo, a data do primeiro e a quantidade de novos.
+- Passar o mouse ou focar um traço mostra o título e a data do commit.
+- Leitor de tela recebe a frase: `40 commits desde 22 de dezembro; 7 novos`.
+- Projeto que publica versões usa a mesma linha, com um traço por versão.
+
+## Estados de um projeto
+
+| Estado | Ícone | Cor | Quando |
+| --- | --- | --- | --- |
+| `Em dia` | ✓ | ícone `ok`, texto apagado | Nada novo desde a última visita |
+| `Tem novidade` | ponto | texto | Mudou, mas sem firmware nem correção |
+| `Vale atualizar` | ⚠ | `warning` | Chegou correção ou suporte a firmware |
+| `Verificando` | girando | texto | Consulta em andamento |
+| `Não deu certo` | ✕ | `danger` | O GitHub não respondeu ou recusou; motivo no painel |
+
+- O tipo vem do título do commit, por palavras-chave. É um palpite, e o link para o GitHub fica sempre à vista.
+- Falha não apaga o que já se sabia: a lista antiga continua, com a hora da última verificação que funcionou.
+- Sem o firmware do console informado, o filtro `Avisar só do que afeta meu console` fica desativado e a linha oferece `Informar firmware`.
+
+## Tela
+
+- Lista de 236 px à esquerda, painel à direita.
+- Janela: 960 × 640; mínimo 720 × 480.
+- Topo: nome, quantidade de novidades, `Verificar agora` e `Marcar como visto` (principal, desativado sem novidade).
+- Painel, nesta ordem: nome, commits comparados, linha da maré, mudanças por tipo e link.
+- Rodapé: hora da última verificação.
+- **Vazia:** `Nenhum projeto acompanhado.` e `Adicionar projeto`.
+
+## Texto
+
+- O título do commit aparece como o autor escreveu, em inglês. Tradução, se entrar, vem marcada como tradução.
+- Notificação: `ElNino: 2 correções novas`. Várias de uma vez viram uma só.
+- O app só avisa. Nunca diz que o console está atualizado, porque não tem como saber.

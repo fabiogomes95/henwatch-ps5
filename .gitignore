@@ -1,0 +1,5 @@
+/target/
+*.log
+.env*
+# Estado do app: é de cada máquina
+estado.json

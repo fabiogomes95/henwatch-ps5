@@ -1,0 +1,65 @@
+# HENwatch PS5
+
+App de mesa para Linux e Windows que avisa quando os projetos de homebrew do PS5 mudam no GitHub. Feito para o KDE, funciona em outros ambientes. Interface em português. Projeto não oficial, sem ligação com a Sony nem com os autores acompanhados.
+
+- **Licença:** GPL-3.0-only, a mesma do KOrreio.
+- **Nome público:** HENwatch PS5. **Na janela, no menu e na notificação:** HENwatch. **Repositório e pacote:** `henwatch-ps5`.
+
+## Stack
+- Rust, Qt 6 e QML pelo `cxx-qt`. Kirigami só onde ajuda no comportamento do KDE.
+- `crates/henwatch-core/`: regras, rede e estado. Não importa Qt nem nada específico de um sistema.
+- `crates/henwatch-app/`: janela, bandeja e notificação. Não tem regra de negócio.
+
+## O que acompanha
+| Projeto | Repositório | Como |
+| --- | --- | --- |
+| ElNino | `BreadJS/elnino` | Commits da `main`: em 29/12/2026 não publicava release nem tag |
+| nexHEN | `ItsJokerZz/nexHEN` | Releases |
+| kstuff-ng | `EchoStretch/kstuff-ng` | Releases |
+
+## Regras
+- Só lê e avisa. Nunca baixa, instala ou envia nada ao console.
+- Nunca dizer que o console está atualizado: o app não tem como saber.
+- Comparar commits por SHA, nunca por data. Um PR antigo aceito hoje traz commits com data velha.
+- Merge não conta como mudança. Release nova é a publicada depois da última vista, pela data: um rascunho antigo publicado hoje tem `id` menor. O `id` evita avisar duas vezes.
+- Histórico reescrito (404 na comparação): avisar e adotar o commit atual como novo ponto de partida.
+- Só gravar que avisou depois que o aviso saiu (`confirm_notified`). Gravação por troca atômica.
+- `Visto` e `avisado` são coisas diferentes: notificar não tira a novidade da tela, só `Marcar como visto` tira.
+- Primeira execução registra o ponto de partida, sem avisar.
+- Falha em um projeto não impede os outros nem apaga o que já se sabia.
+- Sem token, o GitHub aceita 60 consultas por hora. Intervalo padrão de 60 min, mínimo de 10. Ao bater no limite, esperar o horário que o GitHub informar.
+- Título, nota de versão e nome de arquivo vêm de terceiros: mostrar como texto puro, sem interpretar HTML. Abrir só link `https://github.com/`.
+- Token, se existir, fica no KWallet ou no chaveiro do sistema (no Windows, o Gerenciador de Credenciais). Nunca em arquivo ou log.
+- Sem `unwrap()`, `expect()` ou `panic!` fora de testes. Erro em português: o que houve e o que dá para fazer.
+- Toda chamada de rede tem tempo limite e não trava a janela.
+
+## Visual
+- Seguir o `DESIGN.md` e o `DESIGN-BASE.md`. Leia os dois antes de mexer em QML.
+- Cor só pelos tokens. Nenhum HEX nem nome de fonte fora do arquivo de tema.
+- Cor, fonte ou medida nova: propor antes. Quem decide é o Fabio.
+
+## Etapas
+1. `henwatch-core` com testes. **Feita.**
+2. Janela com a lista e o painel, usando dados de exemplo.
+3. Ligar os dois, com verificação periódica e a linha da maré.
+4. Bandeja e notificação.
+5. `Meu console` (firmware) e `Adicionar projeto`.
+6. Pacote para o AUR.
+7. Windows: instalador, bandeja e notificação de lá.
+
+Android fica fora por enquanto. Se voltar, o caminho é uma tela em Kotlin sobre o mesmo núcleo.
+
+Uma etapa por vez. Não adiantar a próxima sem o ok do Fabio.
+
+## Verificação
+- `cargo fmt --all --check`
+- `cargo clippy --workspace --all-targets -- -D warnings`
+- `cargo test --workspace`
+- Os testes não acessam a internet: usam respostas prontas em `tests/respostas/`.
+- Contra o GitHub de verdade: `cargo run --example verificar`.
+
+## Git
+- Autor é só o Fabio. Nada de `Co-Authored-By`, "Generated with" ou menção a IA em commit, PR, código ou README.
+- Mensagem em português, curta, um assunto por commit.
+- Nunca dar push sem o Fabio pedir.
+- Nada de token, caminho pessoal ou arquivo de estado no repositório.
