@@ -1,4 +1,4 @@
-# Confere o núcleo no Linux e no Windows a cada push na main e em todo PR.
+# Confere a cada push na main e em todo PR: o núcleo no Linux e no Windows, e a janela no Linux.
 name: Conferir
 on:
   push:
@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  conferir:
+  nucleo:
     strategy:
       fail-fast: false
       matrix:
@@ -25,5 +25,34 @@ jobs:
         with: { persist-credentials: false }
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
       - run: cargo fmt --all --check
-      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
-      - run: cargo test --locked --workspace
+      - run: cargo clippy --locked -p henwatch-core --all-targets -- -D warnings
+      - run: cargo test --locked -p henwatch-core
+
+  janela:
+    # O Qt 6.4 daqui é o mais antigo aceito.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      QMAKE: /usr/bin/qmake6
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy build-essential libgl-dev qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-layouts qml6-module-qtquick-templates qml6-module-qtqml-workerscript
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup default stable
+      - run: cargo clippy --locked -p henwatch-app --all-targets -- -D warnings
+      - run: cargo test --locked -p henwatch-app
+      - run: cargo build --locked -p henwatch-app
+      - name: Abrir cada tela, sem nenhum aviso do QML
+        run: |
+          for tela in normal vazio falha longo dia; do
+            code=0
+            timeout 5 target/debug/henwatch --exemplo "$tela" 2> avisos.txt || code=$?
+            cat avisos.txt
+            # 124: ainda estava aberto quando o tempo acabou, como deve ser.
+            test "$code" = 124
+            ! grep -E 'qrc:|QQml' avisos.txt
+          done

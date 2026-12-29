@@ -1,0 +1,29 @@
+//! Janela do HENwatch PS5.
+// No Windows, um app de janela não abre o terminal junto.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+mod bridge;
+mod sample;
+mod view;
+
+use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
+
+fn main() -> std::process::ExitCode {
+    let mut app = QGuiApplication::new();
+    // É por este nome que o Plasma liga a janela ao ícone do menu.
+    QGuiApplication::set_desktop_file_name(&QString::from("io.github.fabiogomes95.henwatch"));
+    if let Some(mut app) = app.as_mut() {
+        app.as_mut().set_application_name(&QString::from("HENwatch"));
+        app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
+    }
+    let mut engine = QQmlApplicationEngine::new();
+    if let Some(mut engine) = engine.as_mut() {
+        // Sem a tela não há o que rodar: encerra em vez de ficar aberto e invisível.
+        engine.as_mut().on_object_creation_failed(|_, _| std::process::exit(1)).release();
+        // Caminho padrão só a partir do Qt 6.5.
+        engine.as_mut().add_import_path(&QString::from("qrc:/qt/qml"));
+        engine.load(&QUrl::from("qrc:/qt/qml/io/github/fabiogomes95/henwatch/qml/Main.qml"));
+    }
+    let code = app.as_mut().map_or(1, |app| app.exec());
+    std::process::ExitCode::from(u8::try_from(code).unwrap_or(1))
+}

@@ -4,3 +4,5 @@
 # Estado do app: é de cada máquina
 estado.json
 *.whl
+# Gerado a cada compilação, com caminho da máquina
+.qmlls.ini

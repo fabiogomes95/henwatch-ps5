@@ -37,7 +37,7 @@ O app funciona sem bandeja, porque nem todo ambiente tem uma.
 - Fonte geral e fonte de largura fixa do sistema. Nenhum nome de fonte no código.
 - Largura fixa só em dado técnico: versão, commit, tamanho, IP, caminho.
 - Escala a partir do tamanho do sistema: título +3 pt, corpo 0, metadado −1 pt. Pesos 400 e 600.
-- Números com `tnum`. Decimal com vírgula.
+- Números com `tnum` onde o Qt permitir (6.6 ou mais novo). Decimal com vírgula.
 - Exceção: o io.legenda usa Sofia Sans Semi Condensed até migrar para nativo.
 
 ## Medidas

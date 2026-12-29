@@ -33,6 +33,12 @@ App de mesa para Linux e Windows que avisa quando os projetos de homebrew do PS5
 - Sem `unwrap()`, `expect()` ou `panic!` fora de testes. Erro em português: o que houve e o que dá para fazer.
 - Toda chamada de rede tem tempo limite e não trava a janela.
 
+## QML
+- Compatível com o Qt 6.4, o do Ubuntu 24.04. Nada de propriedade mais nova sem alternativa.
+- Texto só pelo `PlainText`, que nunca interpreta HTML.
+- Todo arquivo importa `io.github.fabiogomes95.henwatch`; sem isso o `Theme` não é achado.
+- Nome de propriedade não começa com `on` seguido de maiúscula: o QML entende como sinal.
+
 ## Visual
 - Seguir o `DESIGN.md` e o `DESIGN-BASE.md`. Leia os dois antes de mexer em QML.
 - Cor só pelos tokens. Nenhum HEX nem nome de fonte fora do arquivo de tema.
@@ -40,8 +46,8 @@ App de mesa para Linux e Windows que avisa quando os projetos de homebrew do PS5
 
 ## Etapas
 1. `henwatch-core` com testes. **Feita.**
-2. Janela com a lista e o painel, usando dados de exemplo.
-3. Ligar os dois, com verificação periódica e a linha da maré.
+2. Janela com a lista, o painel e a linha da maré, usando dados de exemplo. **Feita.**
+3. Ligar os dois, com verificação periódica e o histórico de cada projeto.
 4. Bandeja e notificação.
 5. `Meu console` (firmware) e `Adicionar projeto`.
 6. Pacote para o AUR.
@@ -56,7 +62,8 @@ Uma etapa por vez. Não adiantar a próxima sem o ok do Fabio.
 - `cargo clippy --workspace --all-targets -- -D warnings`
 - `cargo test --workspace`
 - Os testes não acessam a internet: usam respostas prontas em `tests/respostas/`.
-- Contra o GitHub de verdade: `cargo run --example verificar`.
+- Contra o GitHub de verdade: `cargo run -p henwatch-core --example verificar`.
+- Mudou o visual: abrir com `cargo run -p henwatch-app -- --exemplo NOME` em `vazio`, `falha`, `longo` e `dia`, no claro e no escuro, só com o teclado e na janela mínima. O terminal não pode mostrar aviso do QML.
 
 ## Versões
 - Cada etapa pronta vira uma versão. O número fica só no `Cargo.toml` da raiz; o `Cargo.lock` acompanha.
@@ -68,4 +75,5 @@ Uma etapa por vez. Não adiantar a próxima sem o ok do Fabio.
 - Autor é só o Fabio. Nada de `Co-Authored-By`, "Generated with" ou menção a IA em commit, PR, código ou README.
 - Mensagem em português, curta, um assunto por commit.
 - Nunca dar push sem o Fabio pedir.
+- Conferir a lista de arquivos antes de cada commit. Nada de `git add -A` às cegas.
 - Nada de token, caminho pessoal ou arquivo de estado no repositório.

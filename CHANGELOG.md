@@ -4,6 +4,19 @@ O que mudou em cada versão, da mais nova para a mais antiga. A numeração segu
 
 ## [Não publicado]
 
+## [0.2.0] - 2026-12-29
+
+A janela, ainda com dados de exemplo. A verificação de verdade continua só no terminal.
+
+### Adicionado
+- Lista de projetos com o estado de cada um: `Em dia`, `Tem novidade`, `Vale atualizar`, `Verificando` e `Não deu certo`.
+- Painel com as mudanças separadas por tipo e o link para conferir no GitHub.
+- Linha da maré: cada traço é uma mudança, com firmware e correções acima. O tracejado mostra onde parou a sua última visita, e o título aparece ao passar o mouse.
+- Tema claro e escuro, conforme o do sistema, com as fontes do sistema.
+- Uso completo pelo teclado. `F5` verifica agora.
+
+Testado no Linux com o Qt 6.4. Ainda não testado no KDE Plasma nem no Windows.
+
 ## [0.1.0] - 2026-12-29
 
 Primeira versão, só com o núcleo e em código-fonte. Ainda não há janela, pacote nem instalador.
@@ -16,5 +29,6 @@ Primeira versão, só com o núcleo e em código-fonte. Ainda não há janela, p
 - Detecção de histórico reescrito pelo autor.
 - `cargo run --example verificar`, para testar no terminal. Ainda não testado contra o GitHub de verdade.
 
-[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.1.0...HEAD
+[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/fabiogomes95/henwatch-ps5/releases/tag/v0.1.0

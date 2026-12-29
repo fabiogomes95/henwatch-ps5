@@ -2,27 +2,49 @@
 
 Avisa quando os projetos de homebrew do PS5 mudam no GitHub: ElNino, nexHEN e kstuff-ng. Mostra o que chegou desde a sua última visita e separa firmware e correções do resto.
 
-> **Em construção.** Por enquanto existe só o núcleo, sem janela.
+> **Em construção.** A janela existe, mas ainda mostra dados de exemplo. A ligação com o GitHub é a próxima etapa.
+
+![Janela do HENwatch no tema claro](docs/img/claro.png)
+
+![Janela do HENwatch no tema escuro](docs/img/escuro.png)
 
 O app só lê páginas públicas do GitHub e avisa. Não baixa, não instala e não envia nada ao console.
 
-## Testar o núcleo
+## Abrir a janela
 
-Precisa do Rust 1.88 ou mais novo.
+No Arch e no CachyOS:
 
 ```bash
-cargo run --example verificar
+sudo pacman -S --needed base-devel rust qt6-base qt6-declarative
+cargo run -p henwatch-app
+```
+
+No Ubuntu 24.04 ou mais novo, instale o Rust 1.88 ou mais novo pelo [rustup](https://rustup.rs) e:
+
+```bash
+sudo apt install build-essential libgl-dev qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-layouts qml6-module-qtquick-templates qml6-module-qtqml-workerscript
+cargo run -p henwatch-app
+```
+
+Para ver as outras telas, acrescente `-- --exemplo` com `vazio`, `falha`, `longo` ou `dia`.
+
+## Testar o núcleo no terminal
+
+Não precisa do Qt.
+
+```bash
+cargo run -p henwatch-core --example verificar
 ```
 
 A primeira vez só registra o ponto de partida. Para ver um exemplo com mudanças:
 
 ```bash
-cargo run --example verificar -- --desde 34bfec132ba5f9b212c2be34befdbd00964e2428
+cargo run -p henwatch-core --example verificar -- --desde 34bfec132ba5f9b212c2be34befdbd00964e2428
 ```
 
 ## English
 
-PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. Work in progress: only the core exists so far.
+PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. Work in progress: the window still shows sample data.
 
 ## Aviso
 

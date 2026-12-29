@@ -33,8 +33,8 @@ O componente próprio. Mostra os commits de um projeto na ordem em que chegaram.
 - Acima da linha: firmware e correções. Abaixo: o resto. Documentação tem meia altura.
 - O tracejado vertical marca a última visita. O que veio depois fica em `accent`, com 4 px; o que já foi visto, em `line_strong`, com 2 px.
 - Mostra os últimos 40. Embaixo, a data do primeiro e a quantidade de novos.
-- Passar o mouse ou focar um traço mostra o título e a data do commit.
-- Leitor de tela recebe a frase: `40 commits desde 22 de dezembro; 7 novos`.
+- Passar o mouse mostra o título e a data do commit. No teclado, `Tab` chega à linha e as setas andam pelos traços.
+- Leitor de tela recebe a frase: `40 mudanças desde 22 de dezembro; 7 novas`.
 - Projeto que publica versões usa a mesma linha, com um traço por versão.
 
 ## Estados de um projeto
@@ -58,6 +58,8 @@ O componente próprio. Mostra os commits de um projeto na ordem em que chegaram.
 - Topo: nome, quantidade de novidades, `Verificar agora` e `Marcar como visto` (principal, desativado sem novidade).
 - Painel, nesta ordem: nome, commits comparados, linha da maré, mudanças por tipo e link.
 - Rodapé: hora da última verificação.
+- `F5` verifica agora.
+- `Adicionar projeto`, `Informar firmware` e o filtro do console entram na etapa 5. Antes disso, não aparecem.
 - **Vazia:** `Nenhum projeto acompanhado.` e `Adicionar projeto`.
 
 ## Texto
