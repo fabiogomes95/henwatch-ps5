@@ -8,6 +8,8 @@ Rectangle {
 
     required property var project
 
+    signal removeRequested
+
     function day(iso) {
         return new Date(iso).toLocaleDateString(Qt.locale("pt_BR"), "d 'de' MMMM");
     }
@@ -16,7 +18,7 @@ Rectangle {
 
     Flickable {
         id: page
-        anchors.fill: parent
+        anchors { top: parent.top; left: parent.left; right: parent.right; bottom: footer.top }
         contentHeight: column.implicitHeight + 40
         boundsBehavior: Flickable.StopAtBounds
         clip: true
@@ -119,6 +121,13 @@ Rectangle {
                 text: panel.project.quiet ?? ""
             }
 
+            PlainText {
+                Layout.fillWidth: true
+                visible: panel.project.hidden !== null
+                text: panel.project.hidden ?? ""
+                color: Theme.textMuted
+            }
+
             Repeater {
                 model: panel.project.groups.length
                 ColumnLayout {
@@ -168,6 +177,34 @@ Rectangle {
                 // O núcleo já monta o endereço; esta é a última conferência antes de abrir o navegador.
                 onClicked: if (panel.project.link.startsWith("https://github.com/")) Qt.openUrlExternally(panel.project.link)
             }
+        }
+    }
+
+    Item {
+        id: footer
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20 }
+        height: remove.implicitHeight + 28
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: Theme.line
+        }
+        PlainText {
+            anchors { left: parent.left; right: remove.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+            visible: panel.project.added
+            text: "Projeto adicionado por você"
+            color: Theme.textMuted
+            font.pointSize: Theme.sizeSmall
+            elide: Text.ElideRight
+            wrapMode: Text.NoWrap
+        }
+        ActionButton {
+            id: remove
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            danger: true
+            text: "Remover projeto"
+            Accessible.description: panel.project.name
+            onClicked: panel.removeRequested()
         }
     }
 }

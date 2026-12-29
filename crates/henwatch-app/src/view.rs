@@ -1,6 +1,6 @@
 //! O que aparece na tela, montado a partir do que o núcleo encontrou. Só texto e ordem;
 //! as regras ficam no `henwatch-core`.
-use henwatch_core::{Change, Kind, Project, Report, Verdict};
+use henwatch_core::{Change, Firmware, Kind, Project, Report, Settings, Verdict};
 use serde::Serialize;
 
 /// Quantos traços cabem na linha da maré.
@@ -21,6 +21,16 @@ pub struct Screen {
     pub problem: Option<String>,
     /// Uma notificação do sistema a disparar. A janela dispara e confirma.
     pub notification: Option<Note>,
+    /// O firmware informado, ou vazio.
+    pub firmware: String,
+    /// Avisar só do que afeta esse firmware.
+    pub only_mine: bool,
+    /// Procurando um projeto para adicionar.
+    pub adding: bool,
+    /// Por que o último projeto não entrou na lista.
+    pub add_error: Option<String>,
+    /// Tela em que a janela abre. Só os exemplos usam: `settings` ou `add`.
+    pub page: &'static str,
     pub projects: Vec<Row>,
 }
 
@@ -45,6 +55,9 @@ pub enum State {
 #[serde(rename_all = "camelCase")]
 pub struct Row {
     pub name: String,
+    pub repo: String,
+    /// Entrou pela pessoa, e não com o app.
+    pub added: bool,
     pub state: State,
     pub state_text: &'static str,
     /// Versão ou intervalo de commits, em largura fixa.
@@ -54,6 +67,8 @@ pub struct Row {
     pub notice: Option<String>,
     /// O que dizer quando não há mudança para listar.
     pub quiet: Option<&'static str>,
+    /// Quantas mudanças o filtro do console tirou da tela.
+    pub hidden: Option<String>,
     pub tide: Vec<Tick>,
     pub fresh: usize,
     pub groups: Vec<Group>,
@@ -101,6 +116,22 @@ pub struct Known {
 }
 
 impl Known {
+    /// Um projeto que ainda não foi consultado.
+    pub fn new(project: Project, current: String) -> Self {
+        Self { project, report: None, failure: None, past: vec![], current }
+    }
+
+    /// O mesmo projeto, sem o firmware que não serve para `mine`.
+    fn for_console(&self, mine: Firmware) -> Self {
+        Self {
+            project: self.project.clone(),
+            report: self.report.as_ref().map(|r| r.for_console(mine)),
+            failure: self.failure.clone(),
+            past: self.past.iter().filter_map(|c| c.for_console(mine)).collect(),
+            current: self.current.clone(),
+        }
+    }
+
     /// Depois de `Marcar como visto`: o que era novo vira histórico.
     pub fn see(&mut self) {
         let Some(report) = &mut self.report else { return };
@@ -115,8 +146,16 @@ impl Known {
     }
 }
 
-pub fn screen(all: &[Known], checking: bool) -> Screen {
-    let projects: Vec<Row> = all.iter().map(|known| row(known, checking)).collect();
+pub fn screen(all: &[Known], settings: &Settings, checking: bool) -> Screen {
+    let filtered: Option<Vec<Known>> = settings.filter().map(|mine| all.iter().map(|known| known.for_console(mine)).collect());
+    let shown = filtered.as_deref().unwrap_or(all);
+    let mut projects: Vec<Row> = shown.iter().map(|known| row(known, checking)).collect();
+    if let Some(mine) = settings.filter() {
+        for (row, known) in projects.iter_mut().zip(all) {
+            hide(row, known, mine);
+        }
+    }
+    let all = shown;
     let news = all.iter().filter(|k| k.report.as_ref().is_some_and(|r| r.verdict() != Verdict::UpToDate)).count();
     let headline = match news {
         // Antes da primeira resposta não dá para dizer que não há nada.
@@ -125,7 +164,34 @@ pub fn screen(all: &[Known], checking: bool) -> Screen {
         1 => "1 novidade".into(),
         n => format!("{n} novidades"),
     };
-    Screen { news, headline, checking, checked_at: None, sample: false, problem: None, notification: None, projects }
+    Screen {
+        news,
+        headline,
+        checking,
+        checked_at: None,
+        sample: false,
+        problem: None,
+        notification: None,
+        firmware: settings.firmware().map(|f| f.to_string()).unwrap_or_default(),
+        only_mine: settings.filter().is_some(),
+        adding: false,
+        add_error: None,
+        page: "",
+        projects,
+    }
+}
+
+/// Diz o que o filtro escondeu: sem isso, a tela afirmaria que não chegou nada.
+fn hide(row: &mut Row, known: &Known, mine: Firmware) {
+    let total = known.report.as_ref().map_or(0, |r| r.changes.len());
+    row.hidden = match total - row.fresh {
+        0 => return,
+        1 => Some(format!("1 mudança de firmware escondida: não cita o {mine}.")),
+        n => Some(format!("{n} mudanças de firmware escondidas: não citam o {mine}.")),
+    };
+    if row.fresh == 0 {
+        row.quiet = None;
+    }
 }
 
 fn row(known: &Known, checking: bool) -> Row {
@@ -144,6 +210,8 @@ fn row(known: &Known, checking: bool) -> Row {
     let link = report.map_or_else(|| known.project.repo.page(), |r| r.link.clone());
     Row {
         name: known.project.name.clone(),
+        repo: known.project.repo.to_string(),
+        added: !known.project.is_default(),
         state,
         state_text,
         range: range(&known.current, report),
@@ -157,6 +225,7 @@ fn row(known: &Known, checking: bool) -> Row {
             }
             _ => None,
         },
+        hidden: None,
         tide: tide(&known.past, changes),
         fresh: changes.len(),
         groups: groups(changes),
@@ -271,7 +340,7 @@ mod tests {
     fn falha_nao_apaga_o_que_ja_se_sabia() {
         let mut known = known(2, &[Kind::Fix]);
         known.failure = Some("Sem resposta do GitHub.".into());
-        let screen = screen(&[known], false);
+        let screen = screen(&[known], &Settings::default(), false);
         let row = &screen.projects[0];
         assert_eq!(row.state, State::Failed);
         assert_eq!(row.groups[0].name, "Correções");
@@ -308,7 +377,7 @@ mod tests {
     fn sem_resposta_ainda_nao_diz_que_nao_ha_nada() {
         let mut known = known(0, &[]);
         known.report = None;
-        let screen = screen(&[known], true);
+        let screen = screen(&[known], &Settings::default(), true);
         assert_eq!(screen.headline, "");
         assert_eq!(screen.projects[0].quiet, None);
     }
@@ -324,5 +393,25 @@ mod tests {
         known.see();
         let row = row(&known, false);
         assert_eq!((row.state, row.notice, row.tide.len(), row.range.as_str()), (State::UpToDate, None, 0, "c8f63be"));
+    }
+
+    #[test]
+    fn o_filtro_esconde_e_diz_que_escondeu() {
+        let mut settings = Settings::default();
+        settings.set_firmware(Some("9.00".parse().unwrap()));
+        let mut one = known(1, &[Kind::Firmware]);
+        one.report.as_mut().unwrap().changes[0].title = "firmware: add 14.42".into();
+        let mut two = known(1, &[Kind::Firmware, Kind::Fix]);
+        two.report.as_mut().unwrap().changes[0].title = "firmware: add 14.42".into();
+        let all = [one, two];
+        assert_eq!(screen(&all, &settings, false).news, 2);
+
+        settings.set_only_mine(true);
+        let view = screen(&all, &settings, false);
+        assert_eq!((view.news, view.only_mine, view.firmware.as_str()), (1, true, "9.00"));
+        let row = &view.projects[0];
+        assert_eq!((row.state, row.fresh, row.quiet), (State::UpToDate, 0, None));
+        assert_eq!(row.hidden.as_deref(), Some("1 mudança de firmware escondida: não cita o 9.00."));
+        assert_eq!((view.projects[1].fresh, view.projects[1].groups[0].name), (1, "Correções"));
     }
 }

@@ -16,6 +16,15 @@ pub enum Kind {
 impl Kind {
     /// Lê o título de um commit.
     pub fn of_title(title: &str) -> Self {
+        Self::read(title, true)
+    }
+
+    /// O tipo sem contar o firmware: "fixed crash on 14.42" também é uma correção.
+    pub(crate) fn besides_firmware(line: &str) -> Self {
+        Self::read(line, false)
+    }
+
+    fn read(title: &str, firmware: bool) -> Self {
         let lower = title.to_lowercase();
         let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
         let has = |list: &[&str]| words.iter().any(|w| list.contains(w));
@@ -24,7 +33,7 @@ impl Kind {
         // Documentação vem antes: "docs: add 14.42 to the table" não muda o programa.
         if words.first().is_some_and(|w| matches!(*w, "doc" | "docs" | "readme")) || has(&["readme", "license", "credits"]) {
             Self::Docs
-        } else if has(&["firmware", "firmwares", "offset", "offsets"]) || names_firmware(&lower) {
+        } else if firmware && (has(&["firmware", "firmwares", "offset", "offsets"]) || names_firmware(&lower)) {
             Self::Firmware
         } else if has(&["bug", "bugs", "retry", "oom", "prevent", "prevents"]) || starts(&["fix", "stabil", "harden", "crash"]) {
             Self::Fix

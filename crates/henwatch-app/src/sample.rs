@@ -1,9 +1,9 @@
 //! Dados de exemplo, para conferir as telas sem depender do GitHub. O histórico do ElNino é real, de
 //! 22 a 27 de dezembro de 2026; as versões do nexHEN e do kstuff-ng não têm data nem notas.
 //!
-//! `henwatch --exemplo normal|vazio|falha|longo|dia`
+//! `henwatch --exemplo normal|vazio|falha|longo|dia|ajustes|adicionar`
 use crate::view::{self, Known, Screen};
-use henwatch_core::{Change, Kind, Mark, Project, Report, default_projects};
+use henwatch_core::{Change, Firmware, Kind, Mark, Project, Repo, Report, Settings, Source};
 use serde::Deserialize;
 
 const HISTORY: &str = include_str!("../dados/elnino.json");
@@ -18,7 +18,11 @@ struct Line {
 
 pub struct Sample {
     known: Vec<Known>,
+    settings: Settings,
+    page: &'static str,
     pub checking: bool,
+    adding: bool,
+    add_error: Option<String>,
 }
 
 impl Sample {
@@ -30,14 +34,24 @@ impl Sample {
     }
 
     fn new(which: &str) -> Self {
-        let mut projects = default_projects().into_iter();
+        let mut settings = Settings::default();
+        let mut projects = settings.projects.clone().into_iter();
         let mut known = vec![];
         if which != "vazio" {
             known.extend(projects.next().map(elnino));
             known.extend(projects.next().map(|p| quiet(p, "v1.50")));
             known.extend(projects.next().map(|p| quiet(p, "v1.06")));
         }
-        let mut sample = Self { known, checking: false };
+        let page = match which {
+            "ajustes" => "settings",
+            "adicionar" => "add",
+            _ => "",
+        };
+        if which == "ajustes" {
+            settings.set_firmware("14.23".parse().ok());
+            settings.set_only_mine(true);
+        }
+        let mut sample = Self { known, settings, page, checking: false, adding: false, add_error: None };
         match which {
             "dia" => sample.mark_seen(),
             "falha" => {
@@ -46,13 +60,57 @@ impl Sample {
                 }
             }
             "longo" => sample.stretch(),
+            "adicionar" => {
+                if let Some(repo) = sample.start_add("SiSTR0/GoldHEN") {
+                    sample.finish_add(repo);
+                }
+            }
             _ => {}
         }
+        sample.settings.projects = sample.known.iter().map(|k| k.project.clone()).collect();
         sample
     }
 
     pub fn screen(&self) -> Screen {
-        Screen { sample: true, ..view::screen(&self.known, self.checking) }
+        Screen {
+            sample: true,
+            page: self.page,
+            adding: self.adding,
+            add_error: self.add_error.clone(),
+            ..view::screen(&self.known, &self.settings, self.checking)
+        }
+    }
+
+    pub fn set_firmware(&mut self, firmware: Option<Firmware>) {
+        self.settings.set_firmware(firmware);
+    }
+
+    pub fn set_only_mine(&mut self, on: bool) {
+        self.settings.set_only_mine(on);
+    }
+
+    pub fn start_add(&mut self, raw: &str) -> Option<Repo> {
+        if self.adding || self.checking {
+            return None;
+        }
+        let repo: Result<Repo, _> = raw.parse().and_then(|repo| self.settings.accepts(&repo).map(|()| repo));
+        self.add_error = repo.as_ref().err().map(ToString::to_string);
+        self.adding = repo.is_ok();
+        repo.ok()
+    }
+
+    /// Nos exemplos, todo projeto existe.
+    pub fn finish_add(&mut self, repo: Repo) {
+        self.adding = false;
+        match self.settings.add(Project { name: repo.name().into(), repo, source: Source::Releases }) {
+            Ok(project) => self.known.push(quiet(project, "v1.00")),
+            Err(e) => self.add_error = Some(e.to_string()),
+        }
+    }
+
+    pub fn remove(&mut self, repo: &Repo) {
+        self.settings.remove(repo);
+        self.known.retain(|k| k.project.repo != *repo);
     }
 
     pub fn mark_seen(&mut self) {
@@ -71,7 +129,7 @@ impl Sample {
         for n in 1..=20 {
             if let Ok(repo) = format!("autor/projeto-{n}").parse() {
                 let name = format!("Projeto {n} com um nome comprido demais para a coluna");
-                extra.push(quiet(Project { name, repo, source: henwatch_core::Source::Releases }, "v2026.12.29-beta.14+compilacao"));
+                extra.push(quiet(Project { name, repo, source: Source::Releases }, "v2026.12.29-beta.14+compilacao"));
             }
         }
         self.known.extend(extra);
@@ -153,5 +211,16 @@ mod tests {
     #[test]
     fn a_tela_vazia_nao_tem_projeto() {
         assert!(Sample::new("vazio").screen().projects.is_empty());
+    }
+
+    #[test]
+    fn adicionar_e_remover_mexem_na_lista() {
+        let mut sample = Sample::new("adicionar");
+        let screen = sample.screen();
+        assert_eq!((screen.page, screen.projects.len(), screen.projects[3].added), ("add", 4, true));
+        sample.remove(&"SiSTR0/GoldHEN".parse().unwrap());
+        assert_eq!(sample.screen().projects.len(), 3);
+        assert!(sample.start_add("breadjs/elnino").is_none());
+        assert_eq!(sample.screen().add_error.as_deref(), Some("ElNino já está na lista."));
     }
 }

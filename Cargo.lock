@@ -438,6 +438,7 @@ dependencies = [
  "henwatch-core",
  "serde",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

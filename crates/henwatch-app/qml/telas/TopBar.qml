@@ -1,11 +1,16 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import io.github.fabiogomes95.henwatch
 
 Rectangle {
     id: bar
 
     required property var screen
+    property bool settings: false
+    readonly property string subtitle: settings ? "Configurações" : screen.headline
+
+    signal settingsRequested
     signal checkRequested
     signal seenRequested
 
@@ -17,27 +22,56 @@ Rectangle {
         anchors { fill: parent; leftMargin: 16; rightMargin: 12 }
         spacing: 8
 
-        PlainText {
-            text: "HENwatch"
-            font.weight: Font.DemiBold
-            wrapMode: Text.NoWrap
-        }
-        PlainText {
+        RowLayout {
             Layout.fillWidth: true
-            text: bar.screen.headline
-            color: Theme.textMuted
-            elide: Text.ElideRight
-            wrapMode: Text.NoWrap
+            spacing: 4
+            PlainText {
+                text: "HENwatch"
+                font.weight: Font.DemiBold
+                wrapMode: Text.NoWrap
+            }
+            PlainText {
+                Layout.fillWidth: true
+                text: bar.subtitle === "" ? "" : "· " + bar.subtitle
+                color: Theme.textMuted
+                elide: Text.ElideRight
+                wrapMode: Text.NoWrap
+            }
+        }
+        T.Button {
+            id: gear
+            implicitWidth: Theme.control
+            implicitHeight: Theme.control
+            hoverEnabled: true
+            Accessible.name: "Configurações"
+            Accessible.checked: bar.settings
+            onClicked: bar.settingsRequested()
+            contentItem: Item {
+                LineIcon {
+                    anchors.centerIn: parent
+                    kind: "gear"
+                    ink: bar.settings || gear.hovered ? Theme.text : Theme.textMuted
+                }
+            }
+            background: Rectangle {
+                radius: Theme.radius
+                color: bar.settings || gear.hovered ? Theme.raised : "transparent"
+                border { width: bar.settings ? 1 : 0; color: Theme.accent }
+                FocusRing {
+                    visible: gear.visualFocus
+                }
+            }
         }
         ActionButton {
             text: "Verificar agora"
-            enabled: !bar.screen.checking
+            enabled: !bar.screen.checking && !bar.screen.adding && bar.screen.projects.length > 0
             onClicked: bar.checkRequested()
         }
         ActionButton {
             text: "Marcar como visto"
             primary: true
-            enabled: bar.screen.news > 0 && !bar.screen.checking
+            visible: !bar.settings
+            enabled: bar.screen.news > 0 && !bar.screen.checking && !bar.screen.adding
             onClicked: bar.seenRequested()
         }
     }

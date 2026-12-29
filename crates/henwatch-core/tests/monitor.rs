@@ -341,3 +341,61 @@ fn a_proxima_e_em_uma_hora_ou_em_dez_minutos_se_falhou() {
     assert_eq!(monitor.next_check(), NOW + 605);
     assert_eq!(monitor.checked_at(), Some(NOW));
 }
+
+#[test]
+fn adicionar_descobre_como_acompanhar() {
+    let desk = Desk::new();
+    desk.fake.set("/repos/A/B", 200, r#"{"full_name": "a/b"}"#);
+    desk.fake.releases(&[release(1, "v1", 1, "")]);
+    let mut monitor = desk.open();
+    let checked = monitor.add(&"A/B".parse().unwrap(), NOW).unwrap();
+    assert_eq!((checked.project.repo.as_str(), checked.project.source), ("a/b", Source::Releases));
+    assert_eq!(titles(&checked.past), ["v1"]);
+    assert!(checked.fresh.is_empty());
+    // Os outros projetos não foram verificados agora.
+    assert_eq!((monitor.checked_at(), monitor.next_check()), (None, 0));
+
+    desk.fake.elnino();
+    desk.fake.set("/repos/breadjs/elnino", 200, r#"{"full_name": "BreadJS/elnino"}"#);
+    desk.fake.set("/repos/BreadJS/elnino/releases?per_page=30", 200, "[]");
+    let checked = monitor.add(&"breadjs/elnino".parse().unwrap(), NOW).unwrap();
+    assert_eq!((checked.project.repo.as_str(), checked.project.source), ("BreadJS/elnino", Source::Commits));
+}
+
+#[test]
+fn adicionar_diz_por_que_nao_deu() {
+    let desk = Desk::new();
+    let repo: Repo = "a/b".parse().unwrap();
+    assert!(matches!(desk.open().add(&repo, NOW), Err(Error::NotFound(_))));
+    desk.fake.set("/repos/a/b", 200, r#"{"full_name": "a/b"}"#);
+    desk.fake.releases(&[]);
+    desk.fake.set("/repos/a/b/commits/HEAD", 409, "");
+    assert!(matches!(desk.open().add(&repo, NOW), Err(Error::EmptyRepo(_))));
+    desk.fake.set("/repos/a/b", 429, "");
+    let mut monitor = desk.open();
+    assert!(matches!(monitor.add(&repo, NOW), Err(Error::RateLimited { .. })));
+    // Durante a espera nem pergunta.
+    desk.fake.set("/repos/a/b", 404, "");
+    assert!(matches!(monitor.add(&repo, NOW + 1), Err(Error::RateLimited { .. })));
+    assert!(!desk.file.exists());
+}
+
+#[test]
+fn o_filtro_do_console_so_tira_firmware_de_outra_versao() {
+    let desk = Desk::new();
+    desk.seen("a/b", Mark::Release(String::new()));
+    desk.fake.releases(&[
+        release(1, "v1", 1, "Support for 14.42"),
+        release(2, "v2", 2, "Support for 14.42\nfixed crash"),
+        release(3, "v3", 3, "fixed crash on 14.42"),
+        release(5, "v5", 5, "Add support for 14.42"),
+        release(4, "v4", 4, "Supports firmware 1.00-14.42"),
+    ]);
+    let report = only(desk.open().check(&[versions()], NOW).unwrap()).result.unwrap();
+    let kinds = |fw: &str| -> Vec<(String, Kind)> {
+        report.for_console(fw.parse().unwrap()).changes.into_iter().map(|c| (c.title, c.kind)).collect()
+    };
+    assert_eq!(kinds("9.00"), [("v2".into(), Kind::Fix), ("v3".into(), Kind::Fix), ("v4".into(), Kind::Firmware)]);
+    assert_eq!(kinds("14.42").len(), 5);
+    assert_eq!(kinds("14.42")[1].1, Kind::Firmware);
+}

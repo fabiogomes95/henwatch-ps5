@@ -1,5 +1,5 @@
 //! Conversa com a API do GitHub. Só leitura.
-use crate::{Error, Repo, Result};
+use crate::{Error, Project, Repo, Result, Source};
 use serde::{Deserialize, de::DeserializeOwned};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -120,6 +120,11 @@ pub(crate) struct Release {
     pub published_at: Option<String>,
 }
 
+#[derive(Deserialize)]
+struct RepoInfo {
+    full_name: Repo,
+}
+
 pub struct GitHub<T> {
     transport: T,
 }
@@ -158,6 +163,22 @@ impl<T: Transport> GitHub<T> {
 
     pub(crate) fn releases(&self, repo: &Repo) -> Result<Vec<Release>> {
         self.fetch(repo, "/releases?per_page=30")
+    }
+
+    /// Acha o projeto e como acompanhá-lo: por versões, se já publicou alguma, ou por commits.
+    pub(crate) fn discover(&self, repo: &Repo) -> Result<Project> {
+        // O nome vem do GitHub: a pessoa pode ter digitado sem as maiúsculas, ou o projeto mudou de dono.
+        let RepoInfo { full_name: repo } = self.fetch(repo, "")?;
+        let source = if self.releases(&repo)?.iter().any(|r| !r.draft) {
+            Source::Releases
+        } else {
+            match self.head(&repo) {
+                Err(Error::Server(409)) => return Err(Error::EmptyRepo(repo.to_string())),
+                head => _ = head?,
+            }
+            Source::Commits
+        };
+        Ok(Project { name: repo.name().into(), repo, source })
     }
 
     fn fetch<D: DeserializeOwned>(&self, repo: &Repo, path: &str) -> Result<D> {

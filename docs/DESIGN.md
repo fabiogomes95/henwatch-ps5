@@ -49,7 +49,7 @@ O componente próprio. Mostra os commits de um projeto na ordem em que chegaram.
 
 - O tipo vem do título do commit, por palavras-chave. É um palpite, e o link para o GitHub fica sempre à vista.
 - Falha não apaga o que já se sabia: a lista antiga continua, com a hora da última verificação que funcionou.
-- Sem o firmware do console informado, o filtro `Avisar só do que afeta meu console` fica desativado e a linha oferece `Informar firmware`.
+- Sem o firmware do console informado, o filtro `Avisar só do que afeta meu console` fica desativado e a linha diz `Informe o firmware para usar`.
 
 ## Tela
 
@@ -62,7 +62,10 @@ O componente próprio. Mostra os commits de um projeto na ordem em que chegaram.
 - Fechar a janela a esconde na bandeja; o app continua verificando. Sair é pelo menu do ícone.
 - Notificação do sistema quando chega novidade, se a janela não estiver em foco. Título "HENwatch", corpo como "ElNino: 2 novidades".
 - Ícone da bandeja: a linha da maré. Com algo a atualizar, ganha um ponto âmbar.
-- `Adicionar projeto`, `Informar firmware` e o filtro do console entram na etapa 5. Antes disso, não aparecem.
+- **Configurações:** a engrenagem do topo troca o painel; a lista continua à vista, sem linha aberta. Clicar num projeto, na engrenagem ou `Esc` volta.
+- **Adicionar projeto:** no pé da lista. Vira um campo com `Adicionar` e `Cancelar`; o erro aparece embaixo do campo.
+- **Remover projeto:** no pé do painel, em `danger`, sem preencher. O que a pessoa adicionou traz `Projeto adicionado por você`.
+- Mudança escondida pelo filtro do console é contada no painel: a tela não diz que não chegou nada.
 - **Vazia:** `Nenhum projeto acompanhado.` e `Adicionar projeto`.
 
 ## Texto

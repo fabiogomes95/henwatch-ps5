@@ -10,7 +10,7 @@ pub enum Error {
     RateLimited { reset: Option<u64> },
     #[error("O GitHub recusou o token. Confira ou remova o token nas configurações.")]
     BadToken,
-    #[error("O repositório {0} não existe mais ou ficou privado.")]
+    #[error("O repositório {0} não existe ou é privado.")]
     NotFound(String),
     #[error("O GitHub respondeu com o erro {0}. Tente de novo mais tarde.")]
     Server(u16),
@@ -18,8 +18,16 @@ pub enum Error {
     BadReply,
     #[error("Isso não parece um repositório do GitHub. Use dono/projeto ou o link da página.")]
     BadRepo,
-    #[error("Não deu para ler ou gravar o que já foi visto: {0}")]
+    #[error("O repositório {0} ainda está vazio.")]
+    EmptyRepo(String),
+    #[error("{0} já está na lista.")]
+    AlreadyAdded(String),
+    #[error("Isso não parece uma versão de firmware. Use o formato 14.42.")]
+    BadFirmware,
+    #[error("Não deu para ler ou gravar os dados do app: {0}")]
     Io(#[from] std::io::Error),
     #[error("O arquivo com o que já foi visto está ilegível. Apague {0} para recomeçar.")]
     BadState(String),
+    #[error("O arquivo de configurações está ilegível. Apague {0} para recomeçar.")]
+    BadSettings(String),
 }

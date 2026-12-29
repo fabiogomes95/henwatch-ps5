@@ -1,6 +1,6 @@
 //! Compara um projeto com o que já foi visto.
 use crate::{
-    Entry, GitHub, Kind, Mark, Project, Repo, Result, Source, Transport,
+    Entry, Firmware, GitHub, Kind, Mark, Project, Repo, Result, Source, Transport,
     github::{Commit, Release, is_sha},
     text,
 };
@@ -18,6 +18,26 @@ pub struct Change {
     /// Data em ISO 8601, UTC.
     pub date: String,
     pub link: String,
+}
+
+impl Change {
+    /// A mudança como interessa a quem está em `mine`. `None` se é só firmware de outras
+    /// versões; se a mesma versão traz correção ou novidade, ela continua, com esse tipo.
+    pub fn for_console(&self, mine: Firmware) -> Option<Self> {
+        let lines = || std::iter::once(self.title.as_str()).chain(self.notes.lines());
+        if self.kind != Kind::Firmware || lines().any(|l| Kind::of_title(l) == Kind::Firmware && mine.covered_by(l)) {
+            return Some(self.clone());
+        }
+        // Numa linha de firmware, "add" e "support" falam do próprio firmware: só a correção conta.
+        let rest = lines()
+            .filter_map(|l| match (Kind::of_title(l), Kind::besides_firmware(l)) {
+                (Kind::Firmware, Kind::Fix) => Some(Kind::Fix),
+                (kind @ (Kind::Fix | Kind::Feature | Kind::Performance), _) => Some(kind),
+                _ => None,
+            })
+            .min()?;
+        Some(Self { kind: rest, ..self.clone() })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +81,11 @@ impl Report {
     /// O que ainda não virou notificação. Documentação não incomoda ninguém.
     pub fn unnotified<'a>(&'a self, entry: &'a Entry) -> impl Iterator<Item = &'a Change> {
         self.changes.iter().filter(|c| c.kind != Kind::Docs && !entry.notified.contains(&c.id))
+    }
+
+    /// O relatório sem o firmware que não serve para `mine`.
+    pub fn for_console(&self, mine: Firmware) -> Self {
+        Self { changes: self.changes.iter().filter_map(|c| c.for_console(mine)).collect(), ..self.clone() }
     }
 
     fn quiet(link: String, current: Mark, label: String) -> Self {

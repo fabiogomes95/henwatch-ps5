@@ -15,6 +15,7 @@ pub mod qobject {
         #[qml_element]
         #[qproperty(QString, screen, READ, NOTIFY)]
         #[qproperty(QString, mono_family, cxx_name = "monoFamily", READ, CONSTANT)]
+        #[qproperty(QString, firmwares, READ, CONSTANT)]
         type Watcher = super::WatcherRust;
 
         /// Consulta de novo todos os projetos.
@@ -34,6 +35,24 @@ pub mod qobject {
         /// Confirma que a notificação de novidades já saiu.
         #[qinvokable]
         fn notified(self: Pin<&mut Self>);
+
+        /// O firmware do console. Vazio para não informar.
+        #[qinvokable]
+        #[cxx_name = "setFirmware"]
+        fn set_firmware(self: Pin<&mut Self>, firmware: &QString);
+
+        #[qinvokable]
+        #[cxx_name = "setOnlyMine"]
+        fn set_only_mine(self: Pin<&mut Self>, on: bool);
+
+        /// Procura `dono/projeto`, ou o link dele, e põe na lista.
+        #[qinvokable]
+        #[cxx_name = "addProject"]
+        fn add_project(self: Pin<&mut Self>, raw: &QString);
+
+        #[qinvokable]
+        #[cxx_name = "removeProject"]
+        fn remove_project(self: Pin<&mut Self>, repo: &QString);
     }
 
     impl cxx_qt::Threading for Watcher {}
@@ -42,11 +61,14 @@ pub mod qobject {
 use crate::{live::Live, sample::Sample, view::Screen};
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
+use henwatch_core::Firmware;
 use std::{pin::Pin, time::Duration};
 
 pub struct WatcherRust {
     screen: QString,
     mono_family: QString,
+    /// As versões para escolher, em JSON, da mais nova à mais antiga.
+    firmwares: QString,
     data: Data,
 }
 
@@ -68,7 +90,8 @@ impl Data {
 impl Default for WatcherRust {
     fn default() -> Self {
         let data = Sample::from_args(std::env::args()).map_or_else(|| Data::Live(Box::new(Live::open())), Data::Sample);
-        Self { screen: json(&data.screen()), mono_family: qobject::fixed_font_family(), data }
+        let firmwares: Vec<String> = Firmware::known().map(|f| f.to_string()).collect();
+        Self { screen: json(&data.screen()), mono_family: qobject::fixed_font_family(), firmwares: json(&firmwares), data }
     }
 }
 
@@ -78,9 +101,9 @@ impl qobject::Watcher {
         let window = self.qt_thread();
         match &mut self.as_mut().rust_mut().data {
             Data::Live(live) => {
-                let Some(worker) = live.start() else { return };
+                let Some((worker, projects)) = live.start() else { return };
                 std::thread::spawn(move || {
-                    let answer = worker.check();
+                    let answer = worker.check(&projects);
                     window
                         .queue(move |mut watcher| {
                             if let Data::Live(live) = &mut watcher.as_mut().rust_mut().data {
@@ -131,6 +154,71 @@ impl qobject::Watcher {
         self.refresh();
     }
 
+    fn set_firmware(mut self: Pin<&mut Self>, firmware: &QString) {
+        let firmware = firmware.to_string().parse().ok();
+        match &mut self.as_mut().rust_mut().data {
+            Data::Live(live) => live.set_firmware(firmware),
+            Data::Sample(sample) => sample.set_firmware(firmware),
+        }
+        self.refresh();
+    }
+
+    fn set_only_mine(mut self: Pin<&mut Self>, on: bool) {
+        match &mut self.as_mut().rust_mut().data {
+            Data::Live(live) => live.set_only_mine(on),
+            Data::Sample(sample) => sample.set_only_mine(on),
+        }
+        self.refresh();
+    }
+
+    fn add_project(mut self: Pin<&mut Self>, raw: &QString) {
+        let window = self.qt_thread();
+        let raw = raw.to_string();
+        match &mut self.as_mut().rust_mut().data {
+            Data::Live(live) => {
+                if let Some((worker, repo)) = live.start_add(&raw) {
+                    std::thread::spawn(move || {
+                        let found = worker.add(&repo);
+                        window
+                            .queue(move |mut watcher| {
+                                if let Data::Live(live) = &mut watcher.as_mut().rust_mut().data {
+                                    live.finish_add(found);
+                                }
+                                watcher.refresh();
+                            })
+                            .ok();
+                    });
+                }
+            }
+            Data::Sample(sample) => {
+                if let Some(repo) = sample.start_add(&raw) {
+                    std::thread::spawn(move || {
+                        std::thread::sleep(Duration::from_millis(1200));
+                        window
+                            .queue(move |mut watcher| {
+                                if let Data::Sample(sample) = &mut watcher.as_mut().rust_mut().data {
+                                    sample.finish_add(repo);
+                                }
+                                watcher.refresh();
+                            })
+                            .ok();
+                    });
+                }
+            }
+        }
+        self.refresh();
+    }
+
+    fn remove_project(mut self: Pin<&mut Self>, repo: &QString) {
+        // Veio da própria tela, então sempre é um repositório.
+        let Ok(repo) = repo.to_string().parse() else { return };
+        match &mut self.as_mut().rust_mut().data {
+            Data::Live(live) => live.remove(&repo),
+            Data::Sample(sample) => sample.remove(&repo),
+        }
+        self.refresh();
+    }
+
     fn refresh(mut self: Pin<&mut Self>) {
         let screen = json(&self.data.screen());
         self.as_mut().rust_mut().screen = screen;
@@ -138,6 +226,6 @@ impl qobject::Watcher {
     }
 }
 
-fn json(screen: &Screen) -> QString {
-    QString::from(&serde_json::to_string(screen).unwrap_or_default())
+fn json(value: &impl serde::Serialize) -> QString {
+    QString::from(&serde_json::to_string(value).unwrap_or_default())
 }

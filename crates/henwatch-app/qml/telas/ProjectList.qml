@@ -5,8 +5,22 @@ import io.github.fabiogomes95.henwatch
 Rectangle {
     id: panel
 
-    required property var projects
+    required property var screen
+    readonly property var projects: screen.projects
+    // Com as configurações abertas, nenhuma linha se abre para o painel.
+    property bool detached: false
     property alias current: list.currentIndex
+
+    signal picked
+    signal addRequested(string address)
+
+    function startAdding() {
+        footer.start();
+    }
+    function show(index) {
+        list.currentIndex = index;
+        list.positionViewAtIndex(index, ListView.Contain);
+    }
 
     color: Theme.surface
 
@@ -19,7 +33,7 @@ Rectangle {
 
     ListView {
         id: list
-        anchors.fill: parent
+        anchors { top: parent.top; left: parent.left; right: parent.right; bottom: footer.top }
         clip: true
         activeFocusOnTab: true
         boundsBehavior: Flickable.StopAtBounds
@@ -37,7 +51,7 @@ Rectangle {
 
             width: ListView.view.width
             height: Math.max(Theme.row, words.implicitHeight + 16)
-            color: selected ? Theme.bg : hover.hovered ? Theme.raised : "transparent"
+            color: selected && !panel.detached ? Theme.bg : hover.hovered ? Theme.raised : "transparent"
 
             Accessible.role: Accessible.ListItem
             Accessible.name: project.name + ", " + project.stateText
@@ -89,12 +103,27 @@ Rectangle {
                     panel.keyboard = false;
                     list.currentIndex = row.index;
                     list.forceActiveFocus(Qt.MouseFocusReason);
+                    panel.picked();
                 }
             }
         }
 
         Keys.onPressed: panel.keyboard = true
+        Keys.onReturnPressed: panel.picked()
+        Keys.onEnterPressed: panel.picked()
         onActiveFocusChanged: if (!activeFocus) panel.keyboard = true
+    }
+
+    AddProject {
+        id: footer
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; rightMargin: 1 }
+        screen: panel.screen
+        onAddRequested: (address) => panel.addRequested(address)
+        onAdded: {
+            panel.picked();
+            // A lista só cresce depois deste sinal.
+            Qt.callLater(() => panel.show(panel.projects.length - 1));
+        }
     }
 
     // O contorno de foco some depois de um clique e volta com o teclado.

@@ -4,6 +4,16 @@ O que mudou em cada versão, da mais nova para a mais antiga. A numeração segu
 
 ## [Não publicado]
 
+Você escolhe o que acompanhar e diz qual é o firmware do seu console.
+
+### Adicionado
+- `Adicionar projeto`: cole `dono/projeto` ou o link do GitHub. O app descobre sozinho se acompanha versões ou commits.
+- `Remover projeto`, também para os três que já vêm com o app. Se ele voltar para a lista, continua de onde você parou.
+- Tela de configurações, na engrenagem, com o firmware do seu PS5 escolhido numa lista.
+- `Avisar só do que afeta meu console`: esconde o firmware que não cobre a sua versão e diz quantas mudanças escondeu. Correções continuam aparecendo.
+
+Firmware novo entra na lista junto com uma versão nova do app. Ainda não testado no Plasma de verdade nem no Windows.
+
 ## [0.4.0] - 2026-12-29
 
 O app passa a trabalhar de fundo: você fecha a janela e ele continua avisando.

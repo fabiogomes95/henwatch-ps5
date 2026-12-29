@@ -19,6 +19,11 @@ impl Repo {
         self.0.to_lowercase()
     }
 
+    /// O nome do projeto, sem o dono.
+    pub fn name(&self) -> &str {
+        self.0.split_once('/').map_or(self.0.as_str(), |(_, name)| name)
+    }
+
     pub fn page(&self) -> String {
         format!("https://github.com/{}", self.0)
     }
@@ -82,6 +87,13 @@ pub struct Project {
     pub name: String,
     pub repo: Repo,
     pub source: Source,
+}
+
+impl Project {
+    /// Já vem com o app, em vez de ter sido adicionado pela pessoa.
+    pub fn is_default(&self) -> bool {
+        default_projects().iter().any(|p| p.repo.key() == self.repo.key())
+    }
 }
 
 /// A lista de quem abre o app pela primeira vez.

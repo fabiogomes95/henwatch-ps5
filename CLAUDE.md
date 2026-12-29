@@ -44,6 +44,10 @@ pacotes/                  AUR e Windows, quando existirem
 - Falha em um projeto não impede os outros nem apaga o que já se sabia.
 - Sem token, o GitHub aceita 60 consultas por hora. Verifica a cada 60 min, ou em 10 se algo falhou. Ao bater no limite, esperar o horário que o GitHub informar.
 - Título, nota de versão e nome de arquivo vêm de terceiros: mostrar como texto puro, sem interpretar HTML. Abrir só link `https://github.com/`.
+- Firmware informado à mão, numa lista (`firmware.rs`). Firmware novo do PS5 entra ali. Ler do console fica para depois, opcional e só leitura.
+- O filtro do console só esconde firmware que cita outras versões. Na dúvida, mostra; e a tela diz quantas escondeu.
+- Todo projeto pode ser removido. O ponto já visto fica guardado.
+- Configurações em `ajustes.json`, separadas do que já foi visto (`estado.json`).
 - Token, se existir, fica no KWallet ou no chaveiro do sistema (no Windows, o Gerenciador de Credenciais). Nunca em arquivo ou log.
 - Sem `unwrap()`, `expect()` ou `panic!` fora de testes. Erro em português: o que houve e o que dá para fazer.
 - Toda chamada de rede tem tempo limite e não trava a janela.
@@ -68,7 +72,7 @@ pacotes/                  AUR e Windows, quando existirem
 2. Janela com a lista, o painel e a linha da maré, usando dados de exemplo. **Feita.**
 3. Ligar os dois, com verificação periódica e o histórico de cada projeto. **Feita.**
 4. Bandeja e notificação. **Feita.**
-5. `Meu console` (firmware) e `Adicionar projeto`.
+5. `Meu console` (firmware) e `Adicionar projeto`. **Feita.**
 6. Pacote para o AUR.
 7. Windows: instalador, bandeja e notificação de lá.
 
@@ -84,7 +88,7 @@ Uma etapa por vez. Não adiantar a próxima sem o ok do Fabio.
 - Contra o GitHub de verdade: `cargo run -p henwatch-core --example verificar`.
 - O `ao-vivo.yml` roda essa mesma verificação no servidor do GitHub a cada mudança no núcleo. Se falhar sozinho, pode ser o GitHub fora do ar.
 - Sem internet, na compilação de teste, `HENWATCH_API=http://127.0.0.1:PORTA` aponta a janela para um servidor local.
-- Mudou o visual: abrir com `cargo run -p henwatch-app -- --exemplo NOME` em `vazio`, `falha`, `longo` e `dia`, no claro e no escuro, só com o teclado e na janela mínima. O terminal não pode mostrar aviso do QML.
+- Mudou o visual: abrir com `cargo run -p henwatch-app -- --exemplo NOME` em `vazio`, `falha`, `longo`, `dia`, `ajustes` e `adicionar`, no claro e no escuro, só com o teclado e na janela mínima. O terminal não pode mostrar aviso do QML.
 
 ## Versões
 - Cada etapa pronta vira uma versão. O número fica só no `Cargo.toml` da raiz; o `Cargo.lock` acompanha.

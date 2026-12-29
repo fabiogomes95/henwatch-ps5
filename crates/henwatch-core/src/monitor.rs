@@ -59,29 +59,7 @@ impl<T: Transport> Monitor<T> {
         let mut state = self.state.clone();
         let mut all = Vec::with_capacity(projects.len());
         for project in projects {
-            let known = state.get(&project.repo).cloned();
-            let found = if now < self.limited_until {
-                // Insistir durante a espera só aumenta o castigo.
-                Err(Error::RateLimited { reset: Some(self.limited_until) })
-            } else {
-                check::check(&self.hub, project, known.as_ref().map(|e| &e.seen))
-            };
-            if let Err(Error::RateLimited { reset }) = &found {
-                self.limited_until = self.limited_until.max(reset.unwrap_or(now + 60));
-            }
-            let mut fresh = vec![];
-            let mut past = self.past.get(&project.repo.key()).map(|p| p.1.clone()).unwrap_or_default();
-            let result = found.map(|(report, older)| {
-                match &known {
-                    Some(entry) if same_source(&entry.seen, &report.current) => fresh = report.unnotified(entry).cloned().collect(),
-                    _ => state.see(&project.repo, report.current.clone(), report.label.clone()),
-                }
-                if let Some(entry) = state.get(&project.repo) {
-                    past = self.past_of(&project.repo, &entry.seen, older);
-                }
-                report
-            });
-            all.push(Checked { project: project.clone(), result, fresh, past });
+            all.push(self.look(project, &mut state, now));
         }
         if all.iter().any(|c| c.result.is_ok()) {
             state.checked_at = Some(now);
@@ -90,6 +68,50 @@ impl<T: Transport> Monitor<T> {
         let wait = if all.iter().any(|c| c.result.is_err()) { RETRY } else { INTERVAL };
         self.next_check = (now + wait).max(self.limited_until);
         Ok(all)
+    }
+
+    /// Consulta um projeto e anota em `state` o ponto de partida, se for a primeira vez.
+    fn look(&mut self, project: &Project, state: &mut State, now: u64) -> Checked {
+        let known = state.get(&project.repo).cloned();
+        let found = if now < self.limited_until {
+            // Insistir durante a espera só aumenta o castigo.
+            Err(Error::RateLimited { reset: Some(self.limited_until) })
+        } else {
+            check::check(&self.hub, project, known.as_ref().map(|e| &e.seen))
+        };
+        if let Err(Error::RateLimited { reset }) = &found {
+            self.limited_until = self.limited_until.max(reset.unwrap_or(now + 60));
+        }
+        let mut fresh = vec![];
+        let mut past = self.past.get(&project.repo.key()).map(|p| p.1.clone()).unwrap_or_default();
+        let result = found.map(|(report, older)| {
+            match &known {
+                Some(entry) if same_source(&entry.seen, &report.current) => fresh = report.unnotified(entry).cloned().collect(),
+                _ => state.see(&project.repo, report.current.clone(), report.label.clone()),
+            }
+            if let Some(entry) = state.get(&project.repo) {
+                past = self.past_of(&project.repo, &entry.seen, older);
+            }
+            report
+        });
+        Checked { project: project.clone(), result, fresh, past }
+    }
+
+    /// Acha um projeto pelo repositório e faz a primeira consulta dele. Não mexe no horário
+    /// da próxima verificação nem no da última, que são dos outros também.
+    pub fn add(&mut self, repo: &Repo, now: u64) -> Result<Checked> {
+        if now < self.limited_until {
+            return Err(Error::RateLimited { reset: Some(self.limited_until) });
+        }
+        let project = self.hub.discover(repo).inspect_err(|e| {
+            if let Error::RateLimited { reset } = e {
+                self.limited_until = reset.unwrap_or(now + 60);
+            }
+        })?;
+        let mut state = self.state.clone();
+        let checked = self.look(&project, &mut state, now);
+        self.commit(state)?;
+        Ok(checked)
     }
 
     /// O histórico é enfeite útil: se não vier, a verificação vale do mesmo jeito.

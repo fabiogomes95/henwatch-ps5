@@ -1,6 +1,6 @@
 //! Os dados de verdade: o `Monitor` do núcleo e o que ele já respondeu.
 use crate::view::{self, Known, Note, Screen};
-use henwatch_core::{Checked, Error, GitHub, Http, Monitor, Project, Report, Result, default_projects};
+use henwatch_core::{Checked, Error, Firmware, GitHub, Http, Monitor, Project, Repo, Report, Result, Settings};
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
@@ -17,10 +17,14 @@ struct Pending {
 }
 
 pub struct Live {
-    /// Vazio se o arquivo com o que já foi visto não abriu.
+    /// Vazio se um dos arquivos do app não abriu.
     worker: Option<Worker>,
+    settings: Settings,
+    settings_path: PathBuf,
     known: Vec<Known>,
-    pub checking: bool,
+    checking: bool,
+    adding: bool,
+    add_error: Option<String>,
     checked_at: Option<u64>,
     next_check: u64,
     problem: Option<String>,
@@ -32,7 +36,6 @@ pub struct Live {
 #[derive(Clone)]
 pub struct Worker {
     monitor: Arc<Mutex<Monitor<Http>>>,
-    projects: Vec<Project>,
 }
 
 /// O que volta de uma verificação.
@@ -44,32 +47,118 @@ pub struct Answer {
 
 impl Live {
     pub fn open() -> Self {
-        let monitor = state_path().and_then(|path| Monitor::open(GitHub::new(None), path));
-        let mut live = Self { worker: None, known: vec![], checking: false, checked_at: None, next_check: 0, problem: None, pending: None };
-        match monitor {
-            Ok(monitor) => {
-                let projects = default_projects();
-                live.checked_at = monitor.checked_at();
-                live.known = projects
-                    .iter()
-                    .map(|project| Known {
-                        project: project.clone(),
-                        report: None,
-                        failure: None,
-                        past: vec![],
-                        current: monitor.entry(&project.repo).map(|e| e.label.clone()).unwrap_or_default(),
-                    })
-                    .collect();
-                live.worker = Some(Worker { monitor: Arc::new(Mutex::new(monitor)), projects });
-            }
-            Err(e) => live.problem = Some(e.to_string()),
+        let mut live = Self {
+            worker: None,
+            settings: Settings::default(),
+            settings_path: PathBuf::new(),
+            known: vec![],
+            checking: false,
+            adding: false,
+            add_error: None,
+            checked_at: None,
+            next_check: 0,
+            problem: None,
+            pending: None,
+        };
+        if let Err(e) = live.load() {
+            live.problem = Some(e.to_string());
         }
         live
     }
 
+    fn load(&mut self) -> Result<()> {
+        let folder = data_folder()?;
+        self.settings_path = folder.join("ajustes.json");
+        self.settings = Settings::load(&self.settings_path)?;
+        let monitor = Monitor::open(GitHub::new(None), folder.join("estado.json"))?;
+        self.checked_at = monitor.checked_at();
+        let label = |project: &Project| monitor.entry(&project.repo).map(|e| e.label.clone()).unwrap_or_default();
+        self.known = self.settings.projects.iter().map(|p| Known::new(p.clone(), label(p))).collect();
+        self.worker = Some(Worker { monitor: Arc::new(Mutex::new(monitor)) });
+        Ok(())
+    }
+
     pub fn screen(&self) -> Screen {
         let notification = self.pending.as_ref().map(|p| Note { title: p.note.0.clone(), body: p.note.1.clone() });
-        Screen { checked_at: self.checked_at, problem: self.problem.clone(), notification, ..view::screen(&self.known, self.checking) }
+        Screen {
+            checked_at: self.checked_at,
+            problem: self.problem.clone(),
+            notification,
+            adding: self.adding,
+            add_error: self.add_error.clone(),
+            ..view::screen(&self.known, &self.settings, self.checking)
+        }
+    }
+
+    /// O Monitor está ocupado em outra linha, e esperar por ele travaria a janela.
+    fn busy(&self) -> bool {
+        self.checking || self.adding
+    }
+
+    /// Só troca as configurações em memória se gravou.
+    fn change<R>(&mut self, edit: impl FnOnce(&mut Settings) -> Result<R>) -> Result<R> {
+        let mut settings = self.settings.clone();
+        let done = edit(&mut settings)?;
+        settings.save(&self.settings_path)?;
+        self.settings = settings;
+        Ok(done)
+    }
+
+    /// Para as mudanças que só falham se não der para gravar.
+    fn apply(&mut self, edit: impl FnOnce(&mut Settings)) {
+        // Sem o arquivo aberto, gravar apagaria o que está nele.
+        if self.worker.is_none() {
+            return;
+        }
+        self.problem = self
+            .change(|s| {
+                edit(s);
+                Ok(())
+            })
+            .err()
+            .map(|e| e.to_string());
+    }
+
+    pub fn set_firmware(&mut self, firmware: Option<Firmware>) {
+        self.apply(|s| s.set_firmware(firmware));
+    }
+
+    pub fn set_only_mine(&mut self, on: bool) {
+        self.apply(|s| s.set_only_mine(on));
+    }
+
+    /// Começa a procurar um projeto, se o endereço servir e ele ainda não estiver na lista.
+    pub fn start_add(&mut self, raw: &str) -> Option<(Worker, Repo)> {
+        if self.busy() {
+            return None;
+        }
+        let worker = self.worker.clone()?;
+        let repo = raw.parse().and_then(|repo| self.settings.accepts(&repo).map(|()| repo));
+        self.add_error = repo.as_ref().err().map(Error::to_string);
+        let repo = repo.ok()?;
+        self.adding = true;
+        Some((worker, repo))
+    }
+
+    pub fn finish_add(&mut self, found: Result<Checked>) {
+        self.adding = false;
+        let added = found.and_then(|checked| Ok((self.change(|s| s.add(checked.project.clone()))?, checked)));
+        match added {
+            Ok((project, checked)) => {
+                let mut known = Known::new(project, String::new());
+                update(&mut known, &checked);
+                self.known.push(known);
+            }
+            Err(e) => self.add_error = Some(e.to_string()),
+        }
+    }
+
+    /// Tira da lista. O que já foi visto fica guardado: se o projeto voltar, continua de onde parou.
+    pub fn remove(&mut self, repo: &Repo) {
+        self.apply(|s| s.remove(repo));
+        if self.problem.is_none() {
+            self.known.retain(|k| k.project.repo.key() != repo.key());
+        }
     }
 
     /// Confirma que a notificação já saiu, para não avisar de novo o mesmo.
@@ -90,13 +179,13 @@ impl Live {
     }
 
     /// Começa uma verificação, se der. Quem chama leva o trabalho para outra linha.
-    pub fn start(&mut self) -> Option<Worker> {
-        if self.checking {
+    pub fn start(&mut self) -> Option<(Worker, Vec<Project>)> {
+        if self.busy() {
             return None;
         }
         let worker = self.worker.clone()?;
         self.checking = true;
-        Some(worker)
+        Some((worker, self.settings.projects.clone()))
     }
 
     pub fn finish(&mut self, answer: Answer) {
@@ -104,10 +193,17 @@ impl Live {
         self.checked_at = answer.checked_at;
         self.next_check = answer.next_check;
         match answer.checked {
-            Ok(all) => {
+            Ok(mut all) => {
                 self.problem = None;
-                for (known, checked) in self.known.iter_mut().zip(&all) {
-                    update(known, checked);
+                // A lista pode ter mudado durante a consulta: quem foi removido não volta nem avisa.
+                all.retain(|checked| {
+                    let known = self.known.iter_mut().find(|k| k.project.repo == checked.project.repo);
+                    known.map(|known| update(known, checked)).is_some()
+                });
+                if let Some(mine) = self.settings.filter() {
+                    for checked in &mut all {
+                        checked.fresh = checked.fresh.iter().filter_map(|c| c.for_console(mine)).collect();
+                    }
                 }
                 self.pending = notification(&all).map(|note| Pending { note, checked: all });
             }
@@ -118,8 +214,7 @@ impl Live {
     pub fn mark_seen(&mut self) {
         // O que estava para notificar já vai ser visto.
         self.pending = None;
-        // Durante uma verificação o Monitor está ocupado, e esperar travaria a janela.
-        let Some(worker) = self.worker.clone().filter(|_| !self.checking) else { return };
+        let Some(worker) = self.worker.clone().filter(|_| !self.busy()) else { return };
         let mut monitor = worker.lock();
         self.problem = None;
         for known in &mut self.known {
@@ -138,10 +233,15 @@ impl Worker {
     }
 
     /// Demora: consulta o GitHub.
-    pub fn check(&self) -> Answer {
+    pub fn check(&self, projects: &[Project]) -> Answer {
         let mut monitor = self.lock();
-        let checked = monitor.check(&self.projects, now());
+        let checked = monitor.check(projects, now());
         Answer { checked, checked_at: monitor.checked_at(), next_check: monitor.next_check() }
+    }
+
+    /// Demora: procura o projeto no GitHub.
+    pub fn add(&self, repo: &Repo) -> Result<Checked> {
+        self.lock().add(repo, now())
     }
 }
 
@@ -181,12 +281,115 @@ fn is_quiet(report: &Report) -> bool {
     report.changes.is_empty() && !report.rewritten
 }
 
-/// `~/.local/share/henwatch/estado.json` no Linux e `%LOCALAPPDATA%\henwatch\estado.json` no Windows.
-fn state_path() -> Result<PathBuf> {
+/// `~/.local/share/henwatch` no Linux e `%LOCALAPPDATA%\henwatch` no Windows.
+fn data_folder() -> Result<PathBuf> {
     let folder = dirs::data_local_dir().ok_or_else(|| Error::Io(std::io::Error::other("o sistema não informou a pasta de dados")))?;
-    Ok(folder.join("henwatch").join("estado.json"))
+    Ok(folder.join("henwatch"))
 }
 
 fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use henwatch_core::{Change, Kind, Mark, Source};
+
+    fn live(folder: &std::path::Path) -> Live {
+        let monitor = Monitor::open(GitHub::new(None), folder.join("estado.json")).unwrap();
+        let settings = Settings::default();
+        Live {
+            worker: Some(Worker { monitor: Arc::new(Mutex::new(monitor)) }),
+            settings_path: folder.join("ajustes.json"),
+            known: settings.projects.iter().map(|p| Known::new(p.clone(), String::new())).collect(),
+            settings,
+            checking: false,
+            adding: false,
+            add_error: None,
+            checked_at: None,
+            next_check: 0,
+            problem: None,
+            pending: None,
+        }
+    }
+
+    fn checked(project: Project, title: &str) -> Checked {
+        let change = Change {
+            id: "1".into(),
+            kind: Kind::of_title(title),
+            title: title.into(),
+            notes: String::new(),
+            prerelease: false,
+            date: String::new(),
+            link: String::new(),
+        };
+        let report = Report {
+            changes: vec![change.clone()],
+            binaries: vec![],
+            truncated: false,
+            rewritten: false,
+            link: String::new(),
+            current: Mark::Release(String::new()),
+            label: "v2".into(),
+        };
+        Checked { project, result: Ok(report), fresh: vec![change], past: vec![] }
+    }
+
+    fn answer(checked: Vec<Checked>) -> Answer {
+        Answer { checked: Ok(checked), checked_at: Some(1), next_check: 2 }
+    }
+
+    #[test]
+    fn remover_durante_a_verificacao_nao_troca_os_projetos() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut live = live(folder.path());
+        let (_, projects) = live.start().unwrap();
+        live.remove(&projects[0].repo);
+        live.finish(answer(
+            projects
+                .into_iter()
+                .map(|p| {
+                    let name = p.name.clone();
+                    checked(p, &name)
+                })
+                .collect(),
+        ));
+        let screen = live.screen();
+        assert_eq!(screen.projects.len(), 2);
+        for row in &screen.projects {
+            assert_eq!(row.groups[0].items[0].title, row.name);
+        }
+        assert_eq!(screen.notification.unwrap().body, "nexHEN: 1 novidade; kstuff-ng: 1 novidade");
+        assert_eq!(Settings::load(&live.settings_path).unwrap().projects.len(), 2);
+    }
+
+    #[test]
+    fn o_filtro_vale_para_a_notificacao() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut live = live(folder.path());
+        live.set_firmware("9.00".parse().ok());
+        live.set_only_mine(true);
+        let (_, projects) = live.start().unwrap();
+        live.finish(answer(vec![checked(projects[0].clone(), "firmware: add 14.42"), checked(projects[1].clone(), "fix crash")]));
+        assert_eq!(live.screen().notification.unwrap().body, "nexHEN: 1 novidade");
+    }
+
+    #[test]
+    fn adicionar_recusa_antes_de_perguntar_e_guarda_o_que_achou() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut live = live(folder.path());
+        assert!(live.start_add("qualquer coisa").is_none());
+        assert!(live.screen().add_error.unwrap().contains("dono/projeto"));
+        assert!(live.start_add("https://github.com/breadjs/elnino").is_none());
+        assert_eq!(live.screen().add_error.as_deref(), Some("ElNino já está na lista."));
+
+        let (_, repo) = live.start_add("SiSTR0/GoldHEN").unwrap();
+        assert!(live.start().is_none());
+        live.finish_add(Ok(checked(Project { name: "GoldHEN".into(), repo, source: Source::Releases }, "fix")));
+        let screen = live.screen();
+        assert_eq!((screen.adding, screen.add_error), (false, None));
+        assert!(screen.projects[3].added && !screen.projects[0].added);
+        assert_eq!(Settings::load(&live.settings_path).unwrap().projects[3].name, "GoldHEN");
+    }
 }

@@ -1,6 +1,6 @@
 # HENwatch PS5
 
-Avisa quando os projetos de homebrew do PS5 mudam no GitHub: ElNino, nexHEN e kstuff-ng. Mostra o que chegou desde a sua última visita e separa firmware e correções do resto.
+Avisa quando os projetos de homebrew do PS5 mudam no GitHub: ElNino, nexHEN, kstuff-ng e os que você adicionar. Mostra o que chegou desde a sua última visita e separa firmware e correções do resto.
 
 > **Em construção.** Já fica na bandeja verificando de fundo e avisa por notificação. Falta o instalador e o teste no Plasma de verdade.
 
@@ -26,9 +26,9 @@ sudo apt install build-essential libgl-dev qt6-base-dev qt6-declarative-dev qt6-
 cargo run -p henwatch-app
 ```
 
-Na primeira vez, o app só registra o ponto de partida: as novidades aparecem a partir daí. O que você já viu fica em `~/.local/share/henwatch/estado.json`.
+Na primeira vez, o app só registra o ponto de partida: as novidades aparecem a partir daí. O que você já viu fica em `~/.local/share/henwatch/estado.json`, e as suas escolhas, em `ajustes.json`, na mesma pasta.
 
-Para ver as telas com dados de exemplo, acrescente `-- --exemplo` com `normal`, `vazio`, `falha`, `longo` ou `dia`.
+Para ver as telas com dados de exemplo, acrescente `-- --exemplo` com `normal`, `vazio`, `falha`, `longo`, `dia`, `ajustes` ou `adicionar`.
 
 ## Testar o núcleo no terminal
 

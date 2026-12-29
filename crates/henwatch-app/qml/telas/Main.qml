@@ -8,6 +8,9 @@ Window {
 
     readonly property var view: JSON.parse(watcher.screen)
     readonly property bool empty: view.projects.length === 0
+    // Algum arquivo do app não abriu: não há lista nem configurações para mostrar.
+    readonly property bool broken: empty && view.problem !== null
+    property bool settings: false
     // Mostra o aviso da bandeja uma vez por sessão, no primeiro fechamento.
     property bool hintShown: false
 
@@ -61,6 +64,9 @@ Window {
         id: watcher
         Component.onCompleted: {
             Theme.mono = monoFamily;
+            window.settings = window.view.page === "settings";
+            if (window.view.page === "add")
+                list.startAdding();
             tick();
         }
     }
@@ -90,13 +96,54 @@ Window {
         onActivated: Qt.quit()
     }
 
+    Shortcut {
+        sequences: [StandardKey.Cancel]
+        enabled: window.settings
+        onActivated: window.settings = false
+    }
+
+    Component {
+        id: settingsPage
+        SettingsPage {
+            screen: window.view
+            firmwares: JSON.parse(watcher.firmwares)
+            onFirmwareChosen: (firmware) => watcher.setFirmware(firmware)
+            onOnlyMineChosen: (on) => watcher.setOnlyMine(on)
+        }
+    }
+    Component {
+        id: emptyPage
+        EmptyScreen {
+            canAdd: true
+            onAddRequested: list.startAdding()
+        }
+    }
+    Component {
+        id: detailPage
+        Detail {
+            // Ao remover o último, a lista esvazia antes de esta tela sair: segura o que tinha.
+            property var last: null
+            readonly property int index: Math.min(Math.max(list.current, 0), window.view.projects.length - 1)
+            project: window.view.projects[index] ?? last
+            onProjectChanged: last = project
+            onRemoveRequested: {
+                const next = Math.min(index, window.view.projects.length - 2);
+                watcher.removeProject(project.repo);
+                if (next >= 0)
+                    list.show(Math.min(next, window.view.projects.length - 1));
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
 
         TopBar {
             Layout.fillWidth: true
-            visible: !window.empty
+            visible: !window.broken
+            settings: window.settings
+            onSettingsRequested: window.settings = !window.settings
             screen: window.view
             onCheckRequested: watcher.checkNow()
             onSeenRequested: watcher.markSeen()
@@ -105,30 +152,30 @@ Window {
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: !window.empty
+            visible: !window.broken
             spacing: 0
 
             ProjectList {
                 id: list
                 Layout.preferredWidth: Theme.list
                 Layout.fillHeight: true
-                projects: window.view.projects
+                screen: window.view
+                detached: window.settings
+                onPicked: window.settings = false
+                onAddRequested: (address) => watcher.addProject(address)
             }
             Loader {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                active: list.current >= 0 && list.current < window.view.projects.length
-                sourceComponent: Detail {
-                    project: window.view.projects[Math.min(Math.max(list.current, 0), window.view.projects.length - 1)]
-                }
+                sourceComponent: window.settings ? settingsPage : window.empty ? emptyPage : detailPage
             }
         }
 
         EmptyScreen {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: window.empty
-            message: window.view.problem ?? "Nenhum projeto acompanhado."
+            visible: window.broken
+            message: window.view.problem ?? ""
         }
 
         Rectangle {
@@ -143,7 +190,7 @@ Window {
             PlainText {
                 id: status
                 anchors { left: parent.left; right: parent.right; leftMargin: 16; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                text: window.view.checking ? "Verificando" : window.view.sample ? "Dados de exemplo" : window.empty ? "" : window.view.problem ?? window.checkedText(window.view.checkedAt)
+                text: window.view.checking ? "Verificando" : window.view.sample ? "Dados de exemplo" : window.view.problem ?? window.checkedText(window.view.checkedAt)
                 color: window.view.problem !== null && !window.view.checking ? Theme.danger : Theme.textMuted
                 font.pointSize: Theme.sizeSmall
                 elide: Text.ElideRight
