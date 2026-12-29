@@ -24,6 +24,12 @@ pub enum Error {
     AlreadyAdded(String),
     #[error("Isso não parece uma versão de firmware. Use o formato 14.42.")]
     BadFirmware,
+    #[error("Isso não parece um endereço da sua rede. Use o formato 192.168.0.10.")]
+    BadAddress,
+    #[error("Nenhum PS5 respondeu. Ele precisa estar ligado e na mesma rede.")]
+    NoConsole,
+    #[error("O PS5 não respondeu. Se o endereço dele mudou, procure na rede de novo.")]
+    ConsoleSilent,
     #[error("Não deu para ler ou gravar os dados do app: {0}")]
     Io(#[from] std::io::Error),
     #[error("O arquivo com o que já foi visto está ilegível. Apague {0} para recomeçar.")]

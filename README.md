@@ -8,7 +8,7 @@ Avisa quando os projetos de homebrew do PS5 mudam no GitHub: ElNino, nexHEN, kst
 
 ![Janela do HENwatch no tema escuro](docs/img/escuro.png)
 
-O app só lê páginas públicas do GitHub e avisa. Não baixa, não instala e não envia nada ao console.
+O app lê páginas públicas do GitHub e avisa. Se você ligar `Ler do console`, também lê do PS5, pela rede de casa, o firmware e as versões guardadas do nexHEN e do kstuff-ng. Não instala, não envia e não muda nada nele.
 
 ## Compilar e abrir
 
@@ -28,7 +28,7 @@ cargo run -p henwatch-app
 
 Na primeira vez, o app só registra o ponto de partida: as novidades aparecem a partir daí. O que você já viu fica em `~/.local/share/henwatch/estado.json`, e as suas escolhas, em `ajustes.json`, na mesma pasta.
 
-Para ver as telas com dados de exemplo, acrescente `-- --exemplo` com `normal`, `vazio`, `falha`, `longo`, `dia`, `ajustes` ou `adicionar`.
+Para ver as telas com dados de exemplo, acrescente `-- --exemplo` com `normal`, `vazio`, `falha`, `longo`, `dia`, `ajustes`, `adicionar` ou `console`.
 
 ## Testar o núcleo no terminal
 

@@ -118,6 +118,16 @@ pub(crate) struct Release {
     pub draft: bool,
     pub prerelease: bool,
     pub published_at: Option<String>,
+    #[serde(default)]
+    pub assets: Vec<ReleaseFile>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ReleaseFile {
+    pub name: String,
+    pub size: u64,
+    /// `sha256:...`. Falta nos arquivos mais antigos.
+    pub digest: Option<String>,
 }
 
 #[derive(Deserialize)]

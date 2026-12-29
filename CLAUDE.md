@@ -34,8 +34,11 @@ pacotes/aur/              PKGBUILD
 | kstuff-ng | `EchoStretch/kstuff-ng` | Releases |
 
 ## Regras
-- Só lê e avisa. Nunca baixa, instala ou envia nada ao console.
-- Nunca dizer que o console está atualizado: o app não tem como saber.
+- Só lê e avisa. Nunca instala, envia, apaga ou inicia nada no console.
+- Ler do console é opcional e vem desligado. O `ftp.rs` só tem comandos de leitura: não acrescentar outro. No Payload Manager, só `GET`.
+- Versão no console: pelo SHA-256 do arquivo contra o `digest` dos Releases, nunca pelo nome. Só nexHEN e kstuff-ng (`console.rs`); o ElNino é página da web.
+- A última leitura fica em `console.json`. Console desligado não apaga o que se sabia.
+- Nunca dizer que o console está atualizado: guardado não é o mesmo que rodando.
 - Comparar commits por SHA, nunca por data. Um PR antigo aceito hoje traz commits com data velha.
 - Merge não conta como mudança. Release nova é a publicada depois da última vista, pela data: um rascunho antigo publicado hoje tem `id` menor. O `id` evita avisar duas vezes.
 - Histórico reescrito (404 na comparação): avisar e adotar o commit atual como novo ponto de partida.
@@ -45,7 +48,7 @@ pacotes/aur/              PKGBUILD
 - Falha em um projeto não impede os outros nem apaga o que já se sabia.
 - Sem token, o GitHub aceita 60 consultas por hora. Verifica a cada 60 min, ou em 10 se algo falhou. Ao bater no limite, esperar o horário que o GitHub informar.
 - Título, nota de versão e nome de arquivo vêm de terceiros: mostrar como texto puro, sem interpretar HTML. Abrir só link `https://github.com/`.
-- Firmware informado à mão, numa lista (`firmware.rs`). Firmware novo do PS5 entra ali. Ler do console fica para depois, opcional e só leitura.
+- Firmware informado à mão, numa lista (`firmware.rs`). Firmware novo do PS5 entra ali. O que o console informa vale mais que o escolhido à mão.
 - O filtro do console só esconde firmware que cita outras versões. Na dúvida, mostra; e a tela diz quantas escondeu.
 - Todo projeto pode ser removido. O ponto já visto fica guardado.
 - Configurações em `ajustes.json`, separadas do que já foi visto (`estado.json`).
@@ -74,8 +77,9 @@ pacotes/aur/              PKGBUILD
 3. Ligar os dois, com verificação periódica e o histórico de cada projeto. **Feita.**
 4. Bandeja e notificação. **Feita.**
 5. `Meu console` (firmware) e `Adicionar projeto`. **Feita.**
-6. Pacote para o AUR. Receita pronta em `pacotes/aur/`; falta publicar.
-7. Windows: instalador, bandeja e notificação de lá.
+6. Ler do console o firmware e as versões guardadas. **Feita.**
+7. Pacote para o AUR. Receita pronta em `pacotes/aur/`; falta publicar.
+8. Windows: instalador, bandeja e notificação de lá.
 
 Android fica fora por enquanto. Se voltar, o caminho é uma tela em Kotlin sobre o mesmo núcleo.
 
@@ -89,7 +93,7 @@ Uma etapa por vez. Não adiantar a próxima sem o ok do Fabio.
 - Contra o GitHub de verdade: `cargo run -p henwatch-core --example verificar`.
 - O `ao-vivo.yml` roda essa mesma verificação no servidor do GitHub a cada mudança no núcleo. Se falhar sozinho, pode ser o GitHub fora do ar.
 - Sem internet, na compilação de teste, `HENWATCH_API=http://127.0.0.1:PORTA` aponta a janela para um servidor local.
-- Mudou o visual: abrir com `cargo run -p henwatch-app -- --exemplo NOME` em `vazio`, `falha`, `longo`, `dia`, `ajustes` e `adicionar`, no claro e no escuro, só com o teclado e na janela mínima. O terminal não pode mostrar aviso do QML.
+- Mudou o visual: abrir com `cargo run -p henwatch-app -- --exemplo NOME` em `vazio`, `falha`, `longo`, `dia`, `ajustes`, `adicionar` e `console`, no claro e no escuro, só com o teclado e na janela mínima. O terminal não pode mostrar aviso do QML.
 
 ## Versões
 - Cada etapa pronta vira uma versão. O número muda em três lugares: `Cargo.toml` da raiz (o `Cargo.lock` acompanha), `pacotes/aur/PKGBUILD` e `pacotes/linux/*.metainfo.xml`. O `lancar.yml` confere.

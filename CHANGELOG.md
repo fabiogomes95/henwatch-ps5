@@ -4,6 +4,16 @@ O que mudou em cada versão, da mais nova para a mais antiga. A numeração segu
 
 ## [Não publicado]
 
+O app pode ler do seu PS5 o firmware e as versões guardadas. Só lê, e só se você ligar.
+
+### Adicionado
+- `Ler do console`, nas configurações: acha o PS5 na rede, ou usa o IP que você digitar, e preenche o firmware sozinho.
+- No painel do nexHEN e do kstuff-ng, a versão guardada no console. Se houver uma mais nova no GitHub, a linha fica em destaque.
+- A versão é reconhecida pelo conteúdo do arquivo, comparado com os publicados no GitHub. Arquivo diferente aparece como `versão não reconhecida`.
+- Com o console desligado, fica a última leitura, com a data.
+
+Para ler as versões, o PS5 precisa estar desbloqueado e com o FTP aberto. O firmware ele informa só por estar ligado. Guardado não quer dizer rodando, e o ElNino não aparece porque é uma página da web. Testado num PS5 com firmware 14.42 e o FTP do nexHEN; ainda não testado com o do zftpd nem no Windows.
+
 ## [0.6.0] - 2026-12-29
 
 ### Adicionado

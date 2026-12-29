@@ -1,7 +1,11 @@
 //! Os dados de verdade: o `Monitor` do núcleo e o que ele já respondeu.
-use crate::view::{self, Known, Note, Screen};
-use henwatch_core::{Checked, Error, Firmware, GitHub, Http, Monitor, Project, Repo, Report, Result, Settings};
+use crate::{
+    console::{Desk, Done, Job},
+    view::{self, Known, Note, Screen},
+};
+use henwatch_core::{Checked, Error, Firmware, GitHub, Http, Monitor, Project, Repo, Report, Result, Settings, parse_address};
 use std::{
+    net::Ipv4Addr,
     path::PathBuf,
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{SystemTime, UNIX_EPOCH},
@@ -30,6 +34,7 @@ pub struct Live {
     problem: Option<String>,
     /// Novidades que ainda não viraram notificação na tela.
     pending: Option<Pending>,
+    console: Desk,
 }
 
 /// A parte que trabalha fora da linha da janela.
@@ -59,6 +64,7 @@ impl Live {
             next_check: 0,
             problem: None,
             pending: None,
+            console: Desk::default(),
         };
         if let Err(e) = live.load() {
             live.problem = Some(e.to_string());
@@ -75,18 +81,63 @@ impl Live {
         let label = |project: &Project| monitor.entry(&project.repo).map(|e| e.label.clone()).unwrap_or_default();
         self.known = self.settings.projects.iter().map(|p| Known::new(p.clone(), label(p))).collect();
         self.worker = Some(Worker { monitor: Arc::new(Mutex::new(monitor)) });
+        self.console = Desk::open(folder.join("console.json"));
         Ok(())
     }
 
     pub fn screen(&self) -> Screen {
         let notification = self.pending.as_ref().map(|p| Note { title: p.note.0.clone(), body: p.note.1.clone() });
-        Screen {
+        let mut screen = Screen {
             checked_at: self.checked_at,
             problem: self.problem.clone(),
             notification,
             adding: self.adding,
             add_error: self.add_error.clone(),
             ..view::screen(&self.known, &self.settings, self.checking)
+        };
+        self.console.show(&mut screen, &self.known, &self.settings);
+        screen
+    }
+
+    pub fn set_read_console(&mut self, on: bool) {
+        self.apply(|s| s.read_console = on);
+    }
+
+    /// Guarda o endereço digitado, se for da rede de casa.
+    pub fn set_console(&mut self, raw: &str) {
+        match parse_address(raw) {
+            Ok(ip) => self.use_console(ip),
+            Err(e) => self.console.stop(Some(e.to_string())),
+        }
+    }
+
+    fn use_console(&mut self, ip: Ipv4Addr) {
+        if self.settings.console != Some(ip) {
+            self.apply(|s| s.console = Some(ip));
+            self.console.forget();
+        }
+    }
+
+    pub fn start_search(&mut self) -> bool {
+        self.worker.is_some() && self.console.start_search()
+    }
+
+    pub fn finish_search(&mut self, found: Result<Ipv4Addr>) {
+        self.console.stop(found.as_ref().err().map(ToString::to_string));
+        if let Ok(ip) = found {
+            self.use_console(ip);
+        }
+    }
+
+    pub fn start_reading(&mut self) -> Option<Job> {
+        self.console.start(&self.settings, &self.known)
+    }
+
+    /// O firmware que o console informa vale mais que o escolhido à mão.
+    pub fn finish_reading(&mut self, done: Done) {
+        let read = self.console.finish(done, &self.settings, now());
+        if read.is_some() && read != self.settings.firmware() {
+            self.set_firmware(read);
         }
     }
 
@@ -311,6 +362,7 @@ mod tests {
             next_check: 0,
             problem: None,
             pending: None,
+            console: Desk::default(),
         }
     }
 
@@ -332,6 +384,7 @@ mod tests {
             link: String::new(),
             current: Mark::Release(String::new()),
             label: "v2".into(),
+            assets: vec![],
         };
         Checked { project, result: Ok(report), fresh: vec![change], past: vec![] }
     }
@@ -391,5 +444,20 @@ mod tests {
         assert_eq!((screen.adding, screen.add_error), (false, None));
         assert!(screen.projects[3].added && !screen.projects[0].added);
         assert_eq!(Settings::load(&live.settings_path).unwrap().projects[3].name, "GoldHEN");
+    }
+
+    #[test]
+    fn so_le_o_console_se_estiver_ligado() {
+        let folder = tempfile::tempdir().unwrap();
+        let mut live = live(folder.path());
+        live.set_console("8.8.8.8");
+        assert!(live.screen().console.problem.is_some());
+        live.set_console("192.168.0.10");
+        assert_eq!((live.screen().console.address.as_str(), live.screen().console.problem), ("192.168.0.10", None));
+        assert!(live.start_reading().is_none());
+        live.set_read_console(true);
+        assert!(live.start_reading().is_some());
+        // Uma leitura por vez.
+        assert!(live.start_reading().is_none() && !live.start_search());
     }
 }

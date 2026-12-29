@@ -12,6 +12,22 @@ Rectangle {
 
     signal firmwareChosen(string firmware)
     signal onlyMineChosen(bool on)
+    signal readConsoleChosen(bool on)
+    signal addressChosen(string address)
+    signal searchRequested
+
+    readonly property var reading: screen.console
+    // Um firmware lido do console pode ser mais novo que a lista do app.
+    readonly property var versions: screen.firmware === "" || firmwares.indexOf(screen.firmware) >= 0 ? firmwares : [screen.firmware].concat(firmwares)
+    readonly property bool fromConsole: reading.on && reading.firmware !== ""
+
+    readonly property string lastReading: reading.readAt === null ? "" : "Lido " + moment(reading.readAt) + (reading.firmware === "" ? "" : " · firmware " + reading.firmware)
+
+    function moment(seconds) {
+        const when = new Date(seconds * 1000);
+        const hour = when.toLocaleTimeString(Qt.locale("pt_BR"), "HH:mm");
+        return when.toDateString() === new Date().toDateString() ? "às " + hour : "em " + when.toLocaleDateString(Qt.locale("pt_BR"), "d 'de' MMMM") + ", às " + hour;
+    }
 
     color: Theme.bg
 
@@ -50,15 +66,77 @@ Rectangle {
             Choice {
                 Layout.topMargin: 8
                 Accessible.name: label.text
-                model: ["Não informado"].concat(page.firmwares)
-                currentIndex: Math.max(0, page.firmwares.indexOf(page.screen.firmware) + 1)
-                onActivated: (index) => page.firmwareChosen(index > 0 ? page.firmwares[index - 1] : "")
+                model: ["Não informado"].concat(page.versions)
+                currentIndex: Math.max(0, page.versions.indexOf(page.screen.firmware) + 1)
+                enabled: !page.fromConsole
+                onActivated: (index) => page.firmwareChosen(index > 0 ? page.versions[index - 1] : "")
             }
             PlainText {
                 Layout.fillWidth: true
                 Layout.topMargin: 10
-                text: "Só para destacar o que te afeta. O app não sabe o que está instalado no console — ele lê o GitHub, não o PS5."
+                text: page.fromConsole ? "Lido do seu console. Serve para destacar o que te afeta." : "Só para destacar o que te afeta."
                 color: Theme.textMuted
+                font.pointSize: Theme.sizeSmall
+            }
+            Toggle {
+                id: reader
+                Layout.fillWidth: true
+                Layout.topMargin: 20
+                text: "Ler do console"
+                checked: page.reading.on
+                onToggled: {
+                    page.readConsoleChosen(checked);
+                    checked = Qt.binding(() => page.reading.on);
+                }
+            }
+            PlainText {
+                Layout.fillWidth: true
+                Layout.topMargin: 8
+                Layout.leftMargin: reader.leftPadding
+                text: "Só lê o firmware e os arquivos guardados, pela rede de casa. Não envia nem muda nada. Guardado não quer dizer que está rodando."
+                color: Theme.textMuted
+                font.pointSize: Theme.sizeSmall
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 12
+                Layout.leftMargin: reader.leftPadding
+                visible: page.reading.on
+                spacing: 8
+                Field {
+                    id: address
+                    placeholder: "IP do PS5"
+                    maximumLength: 15
+                    Component.onCompleted: text = shown = page.reading.address
+                    readOnly: page.reading.busy !== null
+                    Accessible.name: "Endereço IP do PS5"
+                    onEditingFinished: if (text !== page.reading.address && text.trim() !== "") page.addressChosen(text)
+
+                    // Sem ligação direta: a tela se atualiza sozinha e apagaria o que está sendo digitado.
+                    property string shown: ""
+                    Connections {
+                        target: page
+                        function onReadingChanged() {
+                            if (page.reading.address !== address.shown) {
+                                address.shown = page.reading.address;
+                                address.text = address.shown;
+                            }
+                        }
+                    }
+                }
+                ActionButton {
+                    text: "Procurar na rede"
+                    enabled: page.reading.busy === null
+                    onClicked: page.searchRequested()
+                }
+            }
+            PlainText {
+                Layout.fillWidth: true
+                Layout.topMargin: 8
+                Layout.leftMargin: reader.leftPadding
+                visible: page.reading.on && text !== ""
+                text: page.reading.busy ?? page.reading.problem ?? [page.lastReading, page.reading.hint ?? ""].filter((part) => part !== "").join("\n")
+                color: page.reading.busy === null && page.reading.problem !== null ? Theme.danger : Theme.textMuted
                 font.pointSize: Theme.sizeSmall
             }
             Rectangle {

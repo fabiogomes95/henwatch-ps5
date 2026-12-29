@@ -13,6 +13,7 @@ fn main() {
             "qml/componentes/FocusRing.qml",
             "qml/componentes/LineIcon.qml",
             "qml/componentes/Choice.qml",
+            "qml/componentes/Field.qml",
             "qml/componentes/Toggle.qml",
             "qml/componentes/Tide.qml",
             "qml/componentes/StateIcon.qml",

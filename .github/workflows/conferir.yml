@@ -48,7 +48,7 @@ jobs:
       - run: cargo build --locked -p henwatch-app
       - name: Abrir cada tela, sem nenhum aviso do QML
         run: |
-          for tela in normal vazio falha longo dia ajustes adicionar; do
+          for tela in normal vazio falha longo dia ajustes adicionar console; do
             code=0
             timeout 5 target/debug/henwatch --exemplo "$tela" 2> avisos.txt || code=$?
             cat avisos.txt

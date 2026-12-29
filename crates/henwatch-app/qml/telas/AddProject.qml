@@ -85,38 +85,13 @@ Rectangle {
 
         Keys.onEscapePressed: footer.close()
 
-        T.TextField {
+        Field {
             id: field
             Layout.fillWidth: true
-            implicitHeight: Math.max(Theme.control, contentHeight + 12)
-            leftPadding: 10
-            rightPadding: 10
-            verticalAlignment: TextInput.AlignVCenter
-            color: Theme.text
-            selectionColor: Theme.accent
-            selectedTextColor: Theme.accentText
-            selectByMouse: true
             readOnly: footer.adding
-            maximumLength: 300
-            font { family: Theme.mono; pointSize: Theme.sizeSmall }
+            placeholder: "dono/projeto ou link"
             Accessible.name: "Projeto no GitHub: dono/projeto ou link"
             onAccepted: footer.send()
-
-            background: Rectangle {
-                radius: Theme.radius
-                color: Theme.bg
-                border { width: field.activeFocus ? 2 : 1; color: field.activeFocus ? Theme.accent : Theme.lineStrong }
-                PlainText {
-                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                    visible: field.text === ""
-                    text: "dono/projeto ou link"
-                    color: Theme.textMuted
-                    font.pointSize: Theme.sizeSmall
-                    verticalAlignment: Text.AlignVCenter
-                    elide: Text.ElideRight
-                    wrapMode: Text.NoWrap
-                }
-            }
         }
         PlainText {
             Layout.fillWidth: true

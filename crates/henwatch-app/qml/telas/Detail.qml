@@ -62,6 +62,25 @@ Rectangle {
                         Layout.fillWidth: true
                     }
                 }
+                RowLayout {
+                    id: stored
+                    readonly property var content: panel.project.console
+                    readonly property bool old: content !== null && content.newer !== null
+                    Layout.fillWidth: true
+                    Layout.topMargin: 2
+                    visible: content !== null
+                    spacing: 6
+                    StateIcon {
+                        visible: stored.old
+                        kind: "worth"
+                    }
+                    PlainText {
+                        Layout.fillWidth: true
+                        text: stored.content === null ? "" : "No seu console: " + stored.content.text + (stored.old ? " · no GitHub: " + stored.content.newer : "") + (stored.content.since === null ? "" : " (lido em " + panel.day(stored.content.since * 1000) + ")")
+                        color: stored.old ? Theme.warning : Theme.textMuted
+                        font.pointSize: Theme.sizeSmall
+                    }
+                }
             }
 
             RowLayout {

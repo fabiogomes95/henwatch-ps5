@@ -64,6 +64,8 @@ O componente próprio. Mostra os commits de um projeto na ordem em que chegaram.
 - Ícone do app: a letra H, em `accent` sobre `surface`, do tema escuro.
 - Ícone da bandeja: o mesmo H, sem fundo. Com algo a atualizar, ganha um ponto âmbar no canto.
 - **Configurações:** a engrenagem do topo troca o painel; a lista continua à vista, sem linha aberta. Clicar num projeto, na engrenagem ou `Esc` volta.
+- **Ler do console:** nas configurações, desligado de início. Ligado, mostra o IP, `Procurar na rede` e a hora da leitura. O firmware lido trava a lista manual.
+- **No painel:** `No seu console: v1.05`, abaixo da versão. Em `warning`, com ícone, se o GitHub tem uma mais nova.
 - **Adicionar projeto:** no pé da lista. Vira um campo com `Adicionar` e `Cancelar`; o erro aparece embaixo do campo.
 - **Remover projeto:** no pé do painel, em `danger`, sem preencher. O que a pessoa adicionou traz `Projeto adicionado por você`.
 - Mudança escondida pelo filtro do console é contada no painel: a tela não diz que não chegou nada.
@@ -73,4 +75,4 @@ O componente próprio. Mostra os commits de um projeto na ordem em que chegaram.
 
 - O título do commit aparece como o autor escreveu, em inglês. Tradução, se entrar, vem marcada como tradução.
 - Notificação: `ElNino: 2 correções novas`. Várias de uma vez viram uma só.
-- O app só avisa. Nunca diz que o console está atualizado, porque não tem como saber.
+- O app só avisa. Nunca diz que o console está atualizado: ele vê o arquivo guardado, não o que está rodando.

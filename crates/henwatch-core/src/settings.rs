@@ -1,7 +1,7 @@
 //! O que a pessoa escolheu: os projetos, o firmware do console e o filtro.
 use crate::{Error, Firmware, Project, Repo, Result, default_projects, store};
 use serde::{Deserialize, Serialize};
-use std::path::Path;
+use std::{net::Ipv4Addr, path::Path};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
@@ -12,11 +12,16 @@ pub struct Settings {
     firmware: Option<Firmware>,
     #[serde(default)]
     only_mine: bool,
+    /// Ler do console é escolha de quem usa: vem desligado.
+    #[serde(default)]
+    pub read_console: bool,
+    #[serde(default)]
+    pub console: Option<Ipv4Addr>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { projects: default_projects(), firmware: None, only_mine: false }
+        Self { projects: default_projects(), firmware: None, only_mine: false, read_console: false, console: None }
     }
 }
 

@@ -399,3 +399,18 @@ fn o_filtro_do_console_so_tira_firmware_de_outra_versao() {
     assert_eq!(kinds("14.42").len(), 5);
     assert_eq!(kinds("14.42")[1].1, Kind::Firmware);
 }
+
+#[test]
+fn as_versoes_trazem_os_programas_do_ps5() {
+    let desk = Desk::new();
+    let mut one = release(1, "v1", 1, "");
+    one["assets"] = json!([
+        {"name": "App-PS4.elf", "size": 1, "digest": "sha256:AA"},
+        {"name": "App-PS5.elf", "size": 2, "digest": "sha256:BB"},
+        {"name": "antigo.elf", "size": 3, "digest": null},
+        {"name": "App-PS5.elf.sha256", "size": 4, "digest": "sha256:CC"},
+    ]);
+    desk.fake.releases(&[release(2, "v2", 2, ""), one]);
+    let report = only(desk.open().check(&[versions()], NOW).unwrap()).result.unwrap();
+    assert_eq!(report.assets, [Asset { version: "v1".into(), prerelease: false, size: 2, sha256: "bb".into() }]);
+}

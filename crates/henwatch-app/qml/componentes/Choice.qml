@@ -14,6 +14,7 @@ T.ComboBox {
 
     contentItem: PlainText {
         text: choice.displayText
+        color: choice.enabled ? Theme.text : Theme.textMuted
         font.family: choice.currentIndex > 0 ? Theme.mono : Qt.application.font.family
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
@@ -21,6 +22,7 @@ T.ComboBox {
     }
 
     indicator: LineIcon {
+        visible: choice.enabled
         x: choice.width - width - 12
         y: (choice.height - height) / 2
         kind: "down"
@@ -30,7 +32,7 @@ T.ComboBox {
     background: Rectangle {
         radius: Theme.radius
         color: choice.hovered || choice.down ? Theme.raised : "transparent"
-        border.color: Theme.lineStrong
+        border.color: choice.enabled ? Theme.lineStrong : Theme.line
         FocusRing {
             visible: choice.visualFocus
         }

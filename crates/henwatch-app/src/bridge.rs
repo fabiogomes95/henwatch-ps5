@@ -57,6 +57,20 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "removeProject"]
         fn remove_project(self: Pin<&mut Self>, repo: &QString);
+
+        /// Liga a leitura do console. Desligada, o app não fala com ele.
+        #[qinvokable]
+        #[cxx_name = "setReadConsole"]
+        fn set_read_console(self: Pin<&mut Self>, on: bool);
+
+        #[qinvokable]
+        #[cxx_name = "setConsole"]
+        fn set_console(self: Pin<&mut Self>, address: &QString);
+
+        /// Procura um PS5 ligado na rede.
+        #[qinvokable]
+        #[cxx_name = "findConsole"]
+        fn find_console(self: Pin<&mut Self>);
     }
 
     impl cxx_qt::Threading for Watcher {}
@@ -79,7 +93,7 @@ pub struct WatcherRust {
 /// O GitHub, ou os exemplos de `--exemplo`.
 enum Data {
     Live(Box<Live>),
-    Sample(Sample),
+    Sample(Box<Sample>),
 }
 
 impl Data {
@@ -93,7 +107,8 @@ impl Data {
 
 impl Default for WatcherRust {
     fn default() -> Self {
-        let data = Sample::from_args(std::env::args()).map_or_else(|| Data::Live(Box::new(Live::open())), Data::Sample);
+        let data =
+            Sample::from_args(std::env::args()).map_or_else(|| Data::Live(Box::new(Live::open())), |sample| Data::Sample(Box::new(sample)));
         let firmwares: Vec<String> = Firmware::known().map(|f| f.to_string()).collect();
         Self { screen: json(&data.screen()), mono_family: qobject::fixed_font_family(), firmwares: json(&firmwares), data }
     }
@@ -113,7 +128,8 @@ impl qobject::Watcher {
                             if let Data::Live(live) = &mut watcher.as_mut().rust_mut().data {
                                 live.finish(answer);
                             }
-                            watcher.refresh();
+                            // Depois do GitHub, porque é com ele que a leitura compara.
+                            watcher.read_console();
                         })
                         .ok();
                 });
@@ -219,6 +235,77 @@ impl qobject::Watcher {
         match &mut self.as_mut().rust_mut().data {
             Data::Live(live) => live.remove(&repo),
             Data::Sample(sample) => sample.remove(&repo),
+        }
+        self.refresh();
+    }
+
+    fn set_read_console(mut self: Pin<&mut Self>, on: bool) {
+        let search = match &mut self.as_mut().rust_mut().data {
+            Data::Live(live) => {
+                live.set_read_console(on);
+                on && live.screen().console.address.is_empty()
+            }
+            Data::Sample(sample) => {
+                sample.set_read_console(on);
+                false
+            }
+        };
+        if search {
+            self.find_console();
+        } else {
+            self.read_console();
+        }
+    }
+
+    fn set_console(mut self: Pin<&mut Self>, address: &QString) {
+        let address = address.to_string();
+        match &mut self.as_mut().rust_mut().data {
+            Data::Live(live) => live.set_console(&address),
+            Data::Sample(sample) => sample.set_console(&address),
+        }
+        self.read_console();
+    }
+
+    fn find_console(mut self: Pin<&mut Self>) {
+        let window = self.qt_thread();
+        match &mut self.as_mut().rust_mut().data {
+            Data::Live(live) => {
+                if live.start_search() {
+                    std::thread::spawn(move || {
+                        let found = henwatch_core::find_console();
+                        window
+                            .queue(move |mut watcher| {
+                                if let Data::Live(live) = &mut watcher.as_mut().rust_mut().data {
+                                    live.finish_search(found);
+                                }
+                                watcher.read_console();
+                            })
+                            .ok();
+                    });
+                }
+            }
+            Data::Sample(sample) => sample.search(),
+        }
+        self.refresh();
+    }
+
+    /// Lê o console, se estiver ligado e não houver outra leitura em andamento.
+    fn read_console(mut self: Pin<&mut Self>) {
+        let window = self.qt_thread();
+        if let Data::Live(live) = &mut self.as_mut().rust_mut().data
+            && let Some(job) = live.start_reading()
+        {
+            std::thread::spawn(move || {
+                let done = job.run();
+                window
+                    .queue(move |mut watcher| {
+                        if let Data::Live(live) = &mut watcher.as_mut().rust_mut().data {
+                            live.finish_reading(done);
+                        }
+                        watcher.refresh();
+                    })
+                    .ok();
+            });
         }
         self.refresh();
     }

@@ -109,6 +109,9 @@ Window {
             firmwares: JSON.parse(watcher.firmwares)
             onFirmwareChosen: (firmware) => watcher.setFirmware(firmware)
             onOnlyMineChosen: (on) => watcher.setOnlyMine(on)
+            onReadConsoleChosen: (on) => watcher.setReadConsole(on)
+            onAddressChosen: (address) => watcher.setConsole(address)
+            onSearchRequested: watcher.findConsole()
         }
     }
     Component {

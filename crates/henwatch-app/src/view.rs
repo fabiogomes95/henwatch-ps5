@@ -1,5 +1,6 @@
 //! O que aparece na tela, montado a partir do que o núcleo encontrou. Só texto e ordem;
 //! as regras ficam no `henwatch-core`.
+use crate::console::{ConsoleView, InConsole};
 use henwatch_core::{Change, Firmware, Kind, Project, Report, Settings, Verdict};
 use serde::Serialize;
 
@@ -31,6 +32,7 @@ pub struct Screen {
     pub add_error: Option<String>,
     /// Tela em que a janela abre. Só os exemplos usam: `settings` ou `add`.
     pub page: &'static str,
+    pub console: ConsoleView,
     pub projects: Vec<Row>,
 }
 
@@ -69,6 +71,8 @@ pub struct Row {
     pub quiet: Option<&'static str>,
     /// Quantas mudanças o filtro do console tirou da tela.
     pub hidden: Option<String>,
+    /// O que há dele no console, se a leitura estiver ligada.
+    pub console: Option<InConsole>,
     pub tide: Vec<Tick>,
     pub fresh: usize,
     pub groups: Vec<Group>,
@@ -179,6 +183,7 @@ pub fn screen(all: &[Known], settings: &Settings, checking: bool) -> Screen {
         adding: false,
         add_error: None,
         page: "",
+        console: ConsoleView::default(),
         projects,
     }
 }
@@ -228,6 +233,7 @@ fn row(known: &Known, checking: bool) -> Row {
             _ => None,
         },
         hidden: None,
+        console: None,
         tide: tide(&known.past, changes),
         fresh: changes.len(),
         groups: groups(changes),
@@ -322,6 +328,7 @@ mod tests {
                 link: "https://github.com/a/b".into(),
                 current: Mark::Commit("c8f63be0".into()),
                 label: "c8f63be".into(),
+                assets: vec![],
             }),
             failure: None,
             past: (0..past).map(|n| change(n, Kind::Other)).collect(),

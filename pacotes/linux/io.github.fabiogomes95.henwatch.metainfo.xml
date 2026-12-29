@@ -10,7 +10,7 @@
   </developer>
   <description>
     <p>Acompanha o ElNino, o nexHEN, o kstuff-ng e os projetos que você adicionar. Mostra o que chegou desde a sua última visita e separa firmware e correções do resto.</p>
-    <p>Só lê páginas públicas do GitHub e avisa. Não baixa, não instala e não envia nada ao console. Projeto não oficial, sem ligação com a Sony.</p>
+    <p>Lê páginas públicas do GitHub e, se você ligar, o firmware e as versões guardadas no PS5. Não instala, não envia e não muda nada no console. Projeto não oficial, sem ligação com a Sony.</p>
   </description>
   <launchable type="desktop-id">io.github.fabiogomes95.henwatch.desktop</launchable>
   <url type="homepage">https://github.com/fabiogomes95/henwatch-ps5</url>

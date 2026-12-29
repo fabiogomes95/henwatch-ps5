@@ -3,8 +3,10 @@
 //! O caminho normal é um [`Monitor`]: ele verifica os projetos, a interface mostra o
 //! aviso e só então confirma, para nenhum aviso se perder se o app fechar no meio.
 mod check;
+mod console;
 mod error;
 mod firmware;
+mod ftp;
 mod github;
 mod kind;
 mod monitor;
@@ -15,6 +17,7 @@ mod store;
 mod text;
 
 pub use check::{Change, Report, Verdict};
+pub use console::{Answer, Asset, Console, Reading, Stored, find_console, is_readable, newer_than, parse_address};
 pub use error::{Error, Result};
 pub use firmware::Firmware;
 pub use github::{GitHub, Http, Reply, Transport};

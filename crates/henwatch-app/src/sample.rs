@@ -1,9 +1,12 @@
 //! Dados de exemplo, para conferir as telas sem depender do GitHub. O histórico do ElNino é real, de
 //! 22 a 27 de dezembro de 2026; as versões do nexHEN e do kstuff-ng não têm data nem notas.
 //!
-//! `henwatch --exemplo normal|vazio|falha|longo|dia|ajustes|adicionar`
-use crate::view::{self, Known, Screen};
-use henwatch_core::{Change, Firmware, Kind, Mark, Project, Repo, Report, Settings, Source};
+//! `henwatch --exemplo normal|vazio|falha|longo|dia|ajustes|adicionar|console`
+use crate::{
+    console::Desk,
+    view::{self, Known, Screen},
+};
+use henwatch_core::{Answer, Asset, Change, Firmware, Kind, Mark, Project, Repo, Report, Settings, Source, Stored, parse_address};
 use serde::Deserialize;
 
 const HISTORY: &str = include_str!("../dados/elnino.json");
@@ -23,6 +26,7 @@ pub struct Sample {
     pub checking: bool,
     adding: bool,
     add_error: Option<String>,
+    console: Desk,
 }
 
 impl Sample {
@@ -43,7 +47,7 @@ impl Sample {
             known.extend(projects.next().map(|p| quiet(p, "v1.06")));
         }
         let page = match which {
-            "ajustes" => "settings",
+            "ajustes" | "console" => "settings",
             "adicionar" => "add",
             _ => "",
         };
@@ -51,7 +55,7 @@ impl Sample {
             settings.set_firmware("14.23".parse().ok());
             settings.set_only_mine(true);
         }
-        let mut sample = Self { known, settings, page, checking: false, adding: false, add_error: None };
+        let mut sample = Self { known, settings, page, checking: false, adding: false, add_error: None, console: Desk::default() };
         match which {
             "dia" => sample.mark_seen(),
             "falha" => {
@@ -60,6 +64,10 @@ impl Sample {
                 }
             }
             "longo" => sample.stretch(),
+            "console" => {
+                sample.set_read_console(true);
+                sample.search();
+            }
             "adicionar" => {
                 if let Some(repo) = sample.start_add("SiSTR0/GoldHEN") {
                     sample.finish_add(repo);
@@ -72,13 +80,37 @@ impl Sample {
     }
 
     pub fn screen(&self) -> Screen {
-        Screen {
+        let mut screen = Screen {
             sample: true,
             page: self.page,
             adding: self.adding,
             add_error: self.add_error.clone(),
             ..view::screen(&self.known, &self.settings, self.checking)
+        };
+        self.console.show(&mut screen, &self.known, &self.settings);
+        screen
+    }
+
+    pub fn set_read_console(&mut self, on: bool) {
+        self.settings.read_console = on;
+    }
+
+    pub fn set_console(&mut self, raw: &str) {
+        match parse_address(raw) {
+            Ok(ip) => self.settings.console = Some(ip),
+            Err(e) => self.console.stop(Some(e.to_string())),
         }
+    }
+
+    /// Um console de mentira, com o kstuff-ng atrasado.
+    pub fn search(&mut self) {
+        self.set_console("192.168.0.10");
+        let firmware = "14.42".parse().ok();
+        let version = |v: &str| Stored::Version(v.into());
+        let stored = [("itsjokerzz/nexhen".to_owned(), version("v1.50")), ("echostretch/kstuff-ng".to_owned(), version("v1.05"))].into();
+        self.console.reading.update(&Answer { firmware, stored, open: true }, 1_798_585_200);
+        self.console.simulate();
+        self.settings.set_firmware(firmware);
     }
 
     pub fn set_firmware(&mut self, firmware: Option<Firmware>) {
@@ -151,6 +183,7 @@ fn elnino(project: Project) -> Known {
             link: format!("{}/compare/{from}...{to}", project.repo.page()),
             current: Mark::Commit(to.into()),
             label: to[..7].into(),
+            assets: vec![],
         }),
         project,
         failure: None,
@@ -169,6 +202,8 @@ fn quiet(project: Project, version: &str) -> Known {
         link,
         current: Mark::Release(String::new()),
         label: version.into(),
+        // O bastante para o exemplo do console saber o que veio antes.
+        assets: ["v1.05", version].map(|v| Asset { version: v.into(), prerelease: false, size: 0, sha256: String::new() }).into(),
     };
     Known { project, report: Some(report), failure: None, past: vec![], current: version.into() }
 }
@@ -222,5 +257,16 @@ mod tests {
         assert_eq!(sample.screen().projects.len(), 3);
         assert!(sample.start_add("breadjs/elnino").is_none());
         assert_eq!(sample.screen().add_error.as_deref(), Some("ElNino já está na lista."));
+    }
+
+    #[test]
+    fn o_console_aparece_so_em_quem_da_para_ler() {
+        let screen = Sample::new("console").screen();
+        assert_eq!((screen.firmware.as_str(), screen.console.address.as_str()), ("14.42", "192.168.0.10"));
+        assert_eq!(screen.projects[0].console, None);
+        let kstuff = screen.projects[2].console.as_ref().unwrap();
+        assert_eq!((kstuff.text.as_str(), kstuff.newer.as_deref(), kstuff.since), ("v1.05", Some("v1.06"), None));
+        assert_eq!(screen.projects[1].console.as_ref().unwrap().newer, None);
+        assert!(Sample::new("").screen().projects.iter().all(|p| p.console.is_none()));
     }
 }

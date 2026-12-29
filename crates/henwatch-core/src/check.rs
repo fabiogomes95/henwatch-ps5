@@ -1,6 +1,6 @@
 //! Compara um projeto com o que já foi visto.
 use crate::{
-    Entry, Firmware, GitHub, Kind, Mark, Project, Repo, Result, Source, Transport,
+    Asset, Entry, Firmware, GitHub, Kind, Mark, Project, Repo, Result, Source, Transport,
     github::{Commit, Release, is_sha},
     text,
 };
@@ -64,6 +64,8 @@ pub struct Report {
     pub current: Mark,
     /// O ponto atual como aparece na tela: `c8f63be` ou `v1.50`. Vazio se não há versão.
     pub label: String,
+    /// Os programas para PS5 de cada versão publicada, da mais antiga à mais nova.
+    pub assets: Vec<Asset>,
 }
 
 impl Report {
@@ -89,7 +91,7 @@ impl Report {
     }
 
     fn quiet(link: String, current: Mark, label: String) -> Self {
-        Self { changes: vec![], binaries: vec![], truncated: false, rewritten: false, link, current, label }
+        Self { changes: vec![], binaries: vec![], truncated: false, rewritten: false, link, current, label, assets: vec![] }
     }
 }
 
@@ -142,6 +144,7 @@ fn commits<T: Transport>(hub: &GitHub<T>, repo: &Repo, from: Option<&str>) -> Re
         link,
         current: Mark::Commit(to),
         label,
+        assets: vec![],
     };
     Ok((report, None))
 }
@@ -154,6 +157,7 @@ fn releases<T: Transport>(hub: &GitHub<T>, repo: &Repo, from: Option<&str>) -> R
     let label = found.last().map(|r| text::line(&r.1.tag_name, 100)).unwrap_or_default();
     let page = format!("{}/releases", repo.page());
     let total = found.len();
+    let assets = found.iter().flat_map(|(_, r)| programs(r)).collect();
     let fresh = match from {
         Some(from) => found.split_off(found.partition_point(|r| r.0.as_str() <= from)),
         None => vec![],
@@ -163,10 +167,25 @@ fn releases<T: Transport>(hub: &GitHub<T>, repo: &Repo, from: Option<&str>) -> R
         // A página inteira é nova, então pode haver mais atrás.
         truncated: total >= 30 && fresh.len() == total,
         changes: convert(fresh),
+        assets,
         // Se a versão mais nova foi apagada, não volta no tempo.
         ..Report::quiet(page, Mark::Release(newest.max(from.unwrap_or_default().to_owned())), label)
     };
     Ok((report, Some(convert(found))))
+}
+
+/// Só o que serve para reconhecer uma cópia no PS5.
+fn programs(r: &Release) -> impl Iterator<Item = Asset> {
+    r.assets.iter().filter_map(|file| {
+        let name = file.name.to_lowercase();
+        let sha256 = file.digest.as_deref()?.strip_prefix("sha256:")?.to_lowercase();
+        (name.ends_with(".elf") && !name.contains("ps4")).then(|| Asset {
+            version: text::line(&r.tag_name, 100),
+            prerelease: r.prerelease,
+            size: file.size,
+            sha256,
+        })
+    })
 }
 
 fn from_commit(repo: &Repo, c: Commit) -> Option<Change> {
