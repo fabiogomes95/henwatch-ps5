@@ -4,6 +4,8 @@ O que mudou em cada versão, da mais nova para a mais antiga. A numeração segu
 
 ## [Não publicado]
 
+## [0.7.0] - 2026-12-29
+
 O app pode ler do seu PS5 o firmware e as versões guardadas. Só lê, e só se você ligar.
 
 ### Adicionado
@@ -94,7 +96,8 @@ Primeira versão, só com o núcleo e em código-fonte. Ainda não há janela, p
 - Detecção de histórico reescrito pelo autor.
 - `cargo run --example verificar`, para testar no terminal. Ainda não testado contra o GitHub de verdade.
 
-[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.6.0...HEAD
+[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.3.0...v0.4.0
