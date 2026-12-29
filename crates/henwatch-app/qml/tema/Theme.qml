@@ -1,4 +1,4 @@
-// Única fonte de cor, fonte e medida. Os papéis estão no DESIGN.md.
+// Única fonte de cor, fonte e medida. Os papéis estão no docs/DESIGN.md.
 pragma Singleton
 import QtQuick
 

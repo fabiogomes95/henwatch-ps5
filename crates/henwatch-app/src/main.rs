@@ -22,7 +22,7 @@ fn main() -> std::process::ExitCode {
         engine.as_mut().on_object_creation_failed(|_, _| std::process::exit(1)).release();
         // Caminho padrão só a partir do Qt 6.5.
         engine.as_mut().add_import_path(&QString::from("qrc:/qt/qml"));
-        engine.load(&QUrl::from("qrc:/qt/qml/io/github/fabiogomes95/henwatch/qml/Main.qml"));
+        engine.load(&QUrl::from("qrc:/qt/qml/io/github/fabiogomes95/henwatch/qml/telas/Main.qml"));
     }
     let code = app.as_mut().map_or(1, |app| app.exec());
     std::process::ExitCode::from(u8::try_from(code).unwrap_or(1))

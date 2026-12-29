@@ -10,6 +10,21 @@ App de mesa para Linux e Windows que avisa quando os projetos de homebrew do PS5
 - `crates/henwatch-core/`: regras, rede e estado. Não importa Qt nem nada específico de um sistema.
 - `crates/henwatch-app/`: janela, bandeja e notificação. Não tem regra de negócio.
 
+## Onde fica cada coisa
+```
+crates/henwatch-core/     regras, testes e o exemplo de terminal
+crates/henwatch-app/
+  src/                    Rust da janela
+  qml/telas/              janela e as partes dela
+  qml/componentes/        peças que se repetem
+  qml/tema/               cores, fontes e medidas
+  dados/                  dados de exemplo
+docs/                     DESIGN.md, DESIGN-BASE.md e imagens
+pacotes/                  AUR e Windows, quando existirem
+```
+- Na raiz, só o que o GitHub, o Cargo ou as ferramentas procuram lá. Arquivo novo na raiz: perguntar antes.
+- Nome de arquivo e de tipo em inglês no código; pasta e documento em português.
+
 ## O que acompanha
 | Projeto | Repositório | Como |
 | --- | --- | --- |
@@ -40,7 +55,7 @@ App de mesa para Linux e Windows que avisa quando os projetos de homebrew do PS5
 - Nome de propriedade não começa com `on` seguido de maiúscula: o QML entende como sinal.
 
 ## Visual
-- Seguir o `DESIGN.md` e o `DESIGN-BASE.md`. Leia os dois antes de mexer em QML.
+- Seguir o `docs/DESIGN.md` e o `docs/DESIGN-BASE.md`. Leia os dois antes de mexer em QML.
 - Cor só pelos tokens. Nenhum HEX nem nome de fonte fora do arquivo de tema.
 - Cor, fonte ou medida nova: propor antes. Quem decide é o Fabio.
 
