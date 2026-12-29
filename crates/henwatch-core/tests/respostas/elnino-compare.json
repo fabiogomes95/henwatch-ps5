@@ -1,0 +1,412 @@
+{
+ "total_commits": 24,
+ "commits": [
+  {
+   "sha": "379cc72614bb60876d8220d209ced6ed77f8dc54",
+   "commit": {
+    "message": "Add GPLv3 LICENSE",
+    "committer": {
+     "date": "2026-12-23T17:43:53Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "34bfec132ba5f9b212c2be34befdbd00964e2428"
+    }
+   ]
+  },
+  {
+   "sha": "d355c158ba619c1bf934ad4d089a304be65e5dba",
+   "commit": {
+    "message": "Merge pull request #27 from amrly02/main",
+    "committer": {
+     "date": "2026-12-24T11:29:30Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "34bfec132ba5f9b212c2be34befdbd00964e2428"
+    },
+    {
+     "sha": "379cc72614bb60876d8220d209ced6ed77f8dc54"
+    }
+   ]
+  },
+  {
+   "sha": "eb72762561ea7104caee2dcc6dcde9371e7efe57",
+   "commit": {
+    "message": "Auto-load Payload Manager over elfldr after jailbreak",
+    "committer": {
+     "date": "2026-12-24T13:17:04Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "d355c158ba619c1bf934ad4d089a304be65e5dba"
+    }
+   ]
+  },
+  {
+   "sha": "d53b08f329cc03dc8442e6bcf366bc9f5523690c",
+   "commit": {
+    "message": "14.40: Add firmware offsets and native chain support",
+    "committer": {
+     "date": "2026-12-24T17:12:48Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "eb72762561ea7104caee2dcc6dcde9371e7efe57"
+    }
+   ]
+  },
+  {
+   "sha": "6047542d898e69f6f885607045421191e2ef3f04",
+   "commit": {
+    "message": "loader: Patch elfldr and Payload Manager for 14.40",
+    "committer": {
+     "date": "2026-12-24T17:12:48Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "d53b08f329cc03dc8442e6bcf366bc9f5523690c"
+    }
+   ]
+  },
+  {
+   "sha": "5a3e50c711f656bb5642c5b3594761ab28ab05a5",
+   "commit": {
+    "message": "tools: Add local DNS and HTTPS host helper",
+    "committer": {
+     "date": "2026-12-24T17:12:48Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "6047542d898e69f6f885607045421191e2ef3f04"
+    }
+   ]
+  },
+  {
+   "sha": "c326be5ad87724737ba687ec0beee4270e64b0a1",
+   "commit": {
+    "message": "Merge pull request #39 from sidharthify/main",
+    "committer": {
+     "date": "2026-12-24T17:18:05Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "eb72762561ea7104caee2dcc6dcde9371e7efe57"
+    },
+    {
+     "sha": "5a3e50c711f656bb5642c5b3594761ab28ab05a5"
+    }
+   ]
+  },
+  {
+   "sha": "fbbbc814a3635a44aa79592b9c168a761e32f9c6",
+   "commit": {
+    "message": "Maybe 14.42 also works?",
+    "committer": {
+     "date": "2026-12-24T18:04:16Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "c326be5ad87724737ba687ec0beee4270e64b0a1"
+    }
+   ]
+  },
+  {
+   "sha": "aa3434308d9924f36454709374e3fc624d88a904",
+   "commit": {
+    "message": "firmware: Add support for PS5 firmware version 14.42",
+    "committer": {
+     "date": "2026-12-24T18:08:17Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "fbbbc814a3635a44aa79592b9c168a761e32f9c6"
+    }
+   ]
+  },
+  {
+   "sha": "9c597ad2b34d3ee4f67f992757cc3a5859502f86",
+   "commit": {
+    "message": "docs: Update README to include support for PS5 firmware version 14.42",
+    "committer": {
+     "date": "2026-12-24T18:57:19Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "aa3434308d9924f36454709374e3fc624d88a904"
+    }
+   ]
+  },
+  {
+   "sha": "3a15add4e6cec4e4b9d5818d6c074c69693729a9",
+   "commit": {
+    "message": "firmware: Update offsets for PS5 firmware version 14.42",
+    "committer": {
+     "date": "2026-12-24T19:17:33Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "9c597ad2b34d3ee4f67f992757cc3a5859502f86"
+    }
+   ]
+  },
+  {
+   "sha": "d5c21cef7ec82bec062cfac0c848c084a8927731",
+   "commit": {
+    "message": "firmware: Add support for PS5 firmware version 14.42 in boot and font ranges",
+    "committer": {
+     "date": "2026-12-24T19:41:03Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "3a15add4e6cec4e4b9d5818d6c074c69693729a9"
+    }
+   ]
+  },
+  {
+   "sha": "d4d069df6a87c93348f87028e94632df291490c2",
+   "commit": {
+    "message": "docs: Add 14.42 to the supported firmware table",
+    "committer": {
+     "date": "2026-12-24T20:01:06Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "d5c21cef7ec82bec062cfac0c848c084a8927731"
+    }
+   ]
+  },
+  {
+   "sha": "a32162c9cd593372fddfd4cc1fe7d6836f16df60",
+   "commit": {
+    "message": "docs: add 14.42 and 14.40 to README firmware summary",
+    "committer": {
+     "date": "2026-12-24T20:55:08Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "d4d069df6a87c93348f87028e94632df291490c2"
+    }
+   ]
+  },
+  {
+   "sha": "8f31ebde107afa98dbda9a8f5ab47c6e0e87f42e",
+   "commit": {
+    "message": "Merge pull request #52 from feruzabad/docs/readme-14.42-summary",
+    "committer": {
+     "date": "2026-12-24T22:39:02Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "d4d069df6a87c93348f87028e94632df291490c2"
+    },
+    {
+     "sha": "a32162c9cd593372fddfd4cc1fe7d6836f16df60"
+    }
+   ]
+  },
+  {
+   "sha": "e58691ef137a52636a1e100991cafd6851927a2f",
+   "commit": {
+    "message": "feat: add start script for executing host.js with Node.js",
+    "committer": {
+     "date": "2026-12-25T14:52:28Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "8f31ebde107afa98dbda9a8f5ab47c6e0e87f42e"
+    }
+   ]
+  },
+  {
+   "sha": "9710aeb49066f8f6d9d0de4179673e1ac74bcafd",
+   "commit": {
+    "message": "Stability: harden fd-table reclaim and reduce WebContent memory pressure",
+    "committer": {
+     "date": "2026-12-24T21:47:16Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "d4d069df6a87c93348f87028e94632df291490c2"
+    }
+   ]
+  },
+  {
+   "sha": "dcbe601d8cce44d89ecb06306bf8bc429f53bff0",
+   "commit": {
+    "message": "fontranges: tell the user to restart the PS5 when the observer client is missing",
+    "committer": {
+     "date": "2026-12-24T21:47:21Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "9710aeb49066f8f6d9d0de4179673e1ac74bcafd"
+    }
+   ]
+  },
+  {
+   "sha": "0219c32dd5aa4987f9ee0b5b9f75834b21df5d80",
+   "commit": {
+    "message": "native: retry fd-table reclaim in-run on P12FD_ENTRY_MISS",
+    "committer": {
+     "date": "2026-12-24T21:47:21Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "dcbe601d8cce44d89ecb06306bf8bc429f53bff0"
+    }
+   ]
+  },
+  {
+   "sha": "62dc80443b0e3bb8d2689bb42708a9dcd2911043",
+   "commit": {
+    "message": "Merge pull request #54 from gringoestrangeiro/stability-fixes",
+    "committer": {
+     "date": "2026-12-27T08:36:53Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "e58691ef137a52636a1e100991cafd6851927a2f"
+    },
+    {
+     "sha": "0219c32dd5aa4987f9ee0b5b9f75834b21df5d80"
+    }
+   ]
+  },
+  {
+   "sha": "4b355c318901115550484408499b7f9f8e2515de",
+   "commit": {
+    "message": "remove \\\\r chars from start.sh, add shebang",
+    "committer": {
+     "date": "2026-12-26T18:53:28Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "e58691ef137a52636a1e100991cafd6851927a2f"
+    }
+   ]
+  },
+  {
+   "sha": "3d38560d241b81753848ca6b29a8728247e44334",
+   "commit": {
+    "message": "Merge pull request #88 from mths0x5f/main",
+    "committer": {
+     "date": "2026-12-27T08:37:20Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "62dc80443b0e3bb8d2689bb42708a9dcd2911043"
+    },
+    {
+     "sha": "4b355c318901115550484408499b7f9f8e2515de"
+    }
+   ]
+  },
+  {
+   "sha": "6595e5c5bd0e91d7ab6904be35d1d8153ef979d0",
+   "commit": {
+    "message": "perf(native): batch beacon telemetry instead of flushing every step",
+    "committer": {
+     "date": "2026-12-23T04:45:38Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "949790192f677fe4128cae58f8ef19dafe890c25"
+    }
+   ]
+  },
+  {
+   "sha": "c8f63be06bd127b2af18460a9482a6ba1ca77199",
+   "commit": {
+    "message": "Merge pull request #16 from mja00/perf/batch-beacon-telemetry",
+    "committer": {
+     "date": "2026-12-27T08:39:15Z"
+    }
+   },
+   "parents": [
+    {
+     "sha": "3d38560d241b81753848ca6b29a8728247e44334"
+    },
+    {
+     "sha": "6595e5c5bd0e91d7ab6904be35d1d8153ef979d0"
+    }
+   ]
+  }
+ ],
+ "files": [
+  {
+   "filename": "LICENSE"
+  },
+  {
+   "filename": "README.md"
+  },
+  {
+   "filename": "certs/localhost.pem"
+  },
+  {
+   "filename": "elfldr.elf"
+  },
+  {
+   "filename": "payloads/pldmgr_v0.6.6.elf"
+  },
+  {
+   "filename": "src/core.js"
+  },
+  {
+   "filename": "src/firmware/calibration/14.40.js"
+  },
+  {
+   "filename": "src/firmware/calibration/14.42.js"
+  },
+  {
+   "filename": "src/firmware/offsets/14.40.js"
+  },
+  {
+   "filename": "src/firmware/offsets/14.42.js"
+  },
+  {
+   "filename": "src/firmware/supported.js"
+  },
+  {
+   "filename": "src/main.js"
+  },
+  {
+   "filename": "src/native/boot.fast.js"
+  },
+  {
+   "filename": "src/webkit/arw.js"
+  },
+  {
+   "filename": "src/webkit/fontranges-entry.js"
+  },
+  {
+   "filename": "start.sh"
+  },
+  {
+   "filename": "tools/host.js"
+  }
+ ]
+}

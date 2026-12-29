@@ -1,0 +1,22 @@
+[package]
+name = "henwatch-core"
+description = "Regras do HENwatch PS5: consulta o GitHub, classifica as mudanças e guarda o que já foi visto"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+thiserror = "2"
+ureq = "3"
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

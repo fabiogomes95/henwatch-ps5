@@ -1,0 +1,17 @@
+{
+ "sha": "c8f63be06bd127b2af18460a9482a6ba1ca77199",
+ "commit": {
+  "message": "Merge pull request #16 from mja00/perf/batch-beacon-telemetry",
+  "committer": {
+   "date": "2026-12-27T08:39:15Z"
+  }
+ },
+ "parents": [
+  {
+   "sha": "3d38560d241b81753848ca6b29a8728247e44334"
+  },
+  {
+   "sha": "6595e5c5bd0e91d7ab6904be35d1d8153ef979d0"
+  }
+ ]
+}

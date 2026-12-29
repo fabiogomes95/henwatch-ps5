@@ -1,0 +1,163 @@
+//! Compara um projeto com o que já foi visto.
+use crate::{
+    Entry, GitHub, Kind, Mark, Project, Repo, Result, Source, Transport,
+    github::{Commit, Release, is_sha},
+    text,
+};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Change {
+    /// SHA do commit ou `id` da versão.
+    pub id: String,
+    pub kind: Kind,
+    /// Como o autor escreveu. Texto puro: a interface não interpreta.
+    pub title: String,
+    /// Notas da versão. Vazio em commit.
+    pub notes: String,
+    pub prerelease: bool,
+    /// Data em ISO 8601, UTC.
+    pub date: String,
+    pub link: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    UpToDate,
+    /// Mudou, mas sem firmware nem correção.
+    News,
+    WorthUpdating,
+    /// O autor reescreveu o histórico: não dá para dizer o que mudou.
+    Rewritten,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Report {
+    /// Tudo o que chegou desde a última visita, do mais antigo ao mais novo.
+    pub changes: Vec<Change>,
+    /// Executáveis do PS5 que mudaram junto. Só no acompanhamento por commit.
+    pub binaries: Vec<String>,
+    /// Chegou mais do que o GitHub mostra de uma vez.
+    pub truncated: bool,
+    pub rewritten: bool,
+    /// Página que mostra as mudanças.
+    pub link: String,
+    pub current: Mark,
+}
+
+impl Report {
+    pub fn verdict(&self) -> Verdict {
+        let best = self.changes.iter().map(|c| c.kind).min();
+        match best {
+            _ if self.rewritten => Verdict::Rewritten,
+            Some(Kind::Firmware | Kind::Fix) => Verdict::WorthUpdating,
+            _ if self.truncated => Verdict::News,
+            None | Some(Kind::Docs) => Verdict::UpToDate,
+            Some(_) => Verdict::News,
+        }
+    }
+
+    /// O que ainda não virou notificação. Documentação não incomoda ninguém.
+    pub fn unnotified<'a>(&'a self, entry: &'a Entry) -> impl Iterator<Item = &'a Change> {
+        self.changes.iter().filter(|c| c.kind != Kind::Docs && !entry.notified.contains(&c.id))
+    }
+
+    fn quiet(link: String, current: Mark) -> Self {
+        Self { changes: vec![], binaries: vec![], truncated: false, rewritten: false, link, current }
+    }
+}
+
+/// Sem `seen`, só registra o ponto de partida.
+pub(crate) fn check<T: Transport>(hub: &GitHub<T>, project: &Project, seen: Option<&Mark>) -> Result<Report> {
+    match (project.source, seen) {
+        (Source::Commits, Some(Mark::Commit(from))) => commits(hub, &project.repo, Some(from)),
+        (Source::Releases, Some(Mark::Release(from))) => releases(hub, &project.repo, Some(from)),
+        // Primeira vez, ou o projeto trocou de commit para versão: recomeça.
+        (Source::Commits, _) => commits(hub, &project.repo, None),
+        (Source::Releases, _) => releases(hub, &project.repo, None),
+    }
+}
+
+fn commits<T: Transport>(hub: &GitHub<T>, repo: &Repo, from: Option<&str>) -> Result<Report> {
+    let to = hub.head(repo)?;
+    let page = format!("{}/commits", repo.page());
+    let Some(from) = from.filter(|from| *from != to) else {
+        return Ok(Report::quiet(page, Mark::Commit(to)));
+    };
+    // Compara por SHA, não por data: um PR antigo aceito hoje traz commits com data velha.
+    let comparison = if is_sha(from) { hub.compare(repo, from, &to)? } else { None };
+    let Some(comparison) = comparison else {
+        return Ok(Report { rewritten: true, ..Report::quiet(page, Mark::Commit(to)) });
+    };
+    let link = format!("{}/compare/{from}...{to}", repo.page());
+    Ok(Report {
+        truncated: comparison.total_commits > comparison.commits.len(),
+        // Merge não conta: os commits dele já vêm na lista.
+        changes: comparison.commits.into_iter().filter(|c| c.parents.len() < 2).filter_map(|c| from_commit(repo, c)).collect(),
+        binaries: comparison.files.iter().filter(|f| is_binary(&f.filename)).map(|f| text::line(&f.filename, 200)).collect(),
+        rewritten: false,
+        link,
+        current: Mark::Commit(to),
+    })
+}
+
+fn releases<T: Transport>(hub: &GitHub<T>, repo: &Repo, from: Option<&str>) -> Result<Report> {
+    let mut found: Vec<(String, Release)> =
+        hub.releases(repo)?.into_iter().filter(|r| !r.draft).filter_map(|r| Some((r.published_at.clone()?, r))).collect();
+    found.sort_by(|a, b| a.0.cmp(&b.0));
+    let newest = found.last().map(|r| r.0.clone()).unwrap_or_default();
+    let page = format!("{}/releases", repo.page());
+    let Some(from) = from else {
+        return Ok(Report::quiet(page, Mark::Release(newest)));
+    };
+    let total = found.len();
+    found.retain(|r| r.0.as_str() > from);
+    Ok(Report {
+        // A página inteira é nova, então pode haver mais atrás.
+        truncated: total >= 30 && found.len() == total,
+        changes: found.into_iter().map(|(date, r)| from_release(repo, date, r)).collect(),
+        // Se a versão mais nova foi apagada, não volta no tempo.
+        ..Report::quiet(page, Mark::Release(newest.max(from.to_owned())))
+    })
+}
+
+fn from_commit(repo: &Repo, c: Commit) -> Option<Change> {
+    let title = text::line(&c.commit.message, 200);
+    is_sha(&c.sha).then(|| Change {
+        kind: Kind::of_title(&title),
+        title,
+        notes: String::new(),
+        prerelease: false,
+        date: c.commit.committer.and_then(|s| s.date).unwrap_or_default(),
+        link: format!("{}/commit/{}", repo.page(), c.sha),
+        id: c.sha,
+    })
+}
+
+fn from_release(repo: &Repo, date: String, r: Release) -> Change {
+    let tag = text::line(&r.tag_name, 100);
+    let name = text::line(r.name.as_deref().unwrap_or_default(), 200);
+    let notes = text::block(r.body.as_deref().unwrap_or_default(), 4000);
+    // O endereço vem na resposta: só vale se for mesmo deste repositório.
+    let page = format!("{}/releases", repo.page());
+    let ours = r.html_url.to_lowercase().starts_with(&format!("{}/", page.to_lowercase()));
+    Change {
+        id: r.id.to_string(),
+        kind: Kind::of_release(&name, &notes),
+        title: if name.is_empty() || name == tag {
+            tag
+        } else if name.contains(&tag) {
+            name
+        } else {
+            format!("{tag}: {name}")
+        },
+        notes,
+        prerelease: r.prerelease,
+        date,
+        link: if ours { r.html_url } else { page },
+    }
+}
+
+fn is_binary(path: &str) -> bool {
+    let lower = path.to_lowercase();
+    [".elf", ".bin", ".prx", ".sprx"].iter().any(|end| lower.ends_with(end))
+}
