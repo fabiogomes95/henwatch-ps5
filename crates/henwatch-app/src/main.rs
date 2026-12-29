@@ -19,6 +19,7 @@ fn main() -> std::process::ExitCode {
         app.as_mut().set_application_name(&QString::from("HENwatch"));
         app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
+    bridge::qobject::set_window_icon(&QString::from(":/henwatch/app.svg"));
     let mut engine = QQmlApplicationEngine::new();
     if let Some(mut engine) = engine.as_mut() {
         // Sem a tela não há o que rodar: encerra em vez de ficar aberto e invisível.

@@ -32,4 +32,5 @@ fn main() {
         .files(["src/bridge.rs"])
         .build();
     println!("cargo::rerun-if-changed=include/system_font.h");
+    println!("cargo::rerun-if-changed=include/window_icon.h");
 }

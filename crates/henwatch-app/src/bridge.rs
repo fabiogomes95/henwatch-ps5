@@ -8,6 +8,10 @@ pub mod qobject {
         include!("system_font.h");
         #[rust_name = "fixed_font_family"]
         fn fixedFontFamily() -> QString;
+
+        include!("window_icon.h");
+        #[rust_name = "set_window_icon"]
+        fn setWindowIcon(path: &QString);
     }
 
     extern "RustQt" {

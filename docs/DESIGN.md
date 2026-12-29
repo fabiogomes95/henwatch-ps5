@@ -61,7 +61,8 @@ O componente próprio. Mostra os commits de um projeto na ordem em que chegaram.
 - `F5` verifica agora.
 - Fechar a janela a esconde na bandeja; o app continua verificando. Sair é pelo menu do ícone.
 - Notificação do sistema quando chega novidade, se a janela não estiver em foco. Título "HENwatch", corpo como "ElNino: 2 novidades".
-- Ícone da bandeja: a linha da maré. Com algo a atualizar, ganha um ponto âmbar.
+- Ícone do app: a letra H, em `accent` sobre `surface`, do tema escuro.
+- Ícone da bandeja: o mesmo H, sem fundo. Com algo a atualizar, ganha um ponto âmbar no canto.
 - **Configurações:** a engrenagem do topo troca o painel; a lista continua à vista, sem linha aberta. Clicar num projeto, na engrenagem ou `Esc` volta.
 - **Adicionar projeto:** no pé da lista. Vira um campo com `Adicionar` e `Cancelar`; o erro aparece embaixo do campo.
 - **Remover projeto:** no pé do painel, em `danger`, sem preencher. O que a pessoa adicionou traz `Projeto adicionado por você`.
