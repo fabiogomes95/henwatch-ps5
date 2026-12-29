@@ -4,6 +4,8 @@ O que mudou em cada versão, da mais nova para a mais antiga. A numeração segu
 
 ## [Não publicado]
 
+## [0.6.0] - 2026-12-29
+
 ### Adicionado
 - Ícone do app, a letra H, na janela, no menu e na bandeja.
 - Receita do pacote para Arch e CachyOS, com o HENwatch no menu de aplicativos.
@@ -82,7 +84,8 @@ Primeira versão, só com o núcleo e em código-fonte. Ainda não há janela, p
 - Detecção de histórico reescrito pelo autor.
 - `cargo run --example verificar`, para testar no terminal. Ainda não testado contra o GitHub de verdade.
 
-[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.5.0...HEAD
+[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.2.0...v0.3.0
