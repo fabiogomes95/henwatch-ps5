@@ -28,6 +28,10 @@ PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), 
 
 Projeto não oficial, sem ligação com a Sony nem com os autores dos projetos acompanhados. PS5 é marca da Sony Interactive Entertainment.
 
+## Versões
+
+O histórico está no [CHANGELOG](CHANGELOG.md) e nos [Releases](https://github.com/fabiogomes95/henwatch-ps5/releases).
+
 ## Licença
 
 [GPL-3.0-only](LICENSE)

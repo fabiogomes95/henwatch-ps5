@@ -1,0 +1,35 @@
+# Com uma tag vX.Y.Z, confere a versão e publica o Release com o texto do CHANGELOG.md.
+name: Lançar
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: A tag, a versão e o CHANGELOG precisam combinar
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '[.packages[].version] | unique | join(" ")')
+          test "v$version" = "$GITHUB_REF_NAME"
+          # Da seção desta versão até a próxima, sem os links do rodapé.
+          awk -v v="$version" '/^## \[/ { on = index($0, "## [" v "]") == 1; next } /^\[[^]]+\]: / { next } on' CHANGELOG.md > notas.md
+          grep -q '[^[:space:]]' notas.md
+          cat notas.md
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="HENwatch PS5 ${GITHUB_REF_NAME#v}"
+          # Se o Release foi criado pela página do GitHub, só troca o texto pelo do CHANGELOG.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file notas.md
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$title" --notes-file notas.md
+          fi

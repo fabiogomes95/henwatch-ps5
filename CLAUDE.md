@@ -58,6 +58,12 @@ Uma etapa por vez. Não adiantar a próxima sem o ok do Fabio.
 - Os testes não acessam a internet: usam respostas prontas em `tests/respostas/`.
 - Contra o GitHub de verdade: `cargo run --example verificar`.
 
+## Versões
+- Cada etapa pronta vira uma versão. O número fica só no `Cargo.toml` da raiz; o `Cargo.lock` acompanha.
+- Mudança que quem usa percebe entra no `CHANGELOG.md`, em `Não publicado`, no mesmo commit.
+- Para lançar: passar `Não publicado` para a versão com a data, atualizar os links do rodapé, commit `chore: versão X.Y.Z` e tag `vX.Y.Z`. O `lancar.yml` publica o Release com o texto do `CHANGELOG.md`.
+- O `CHANGELOG.md` diz também o que ainda não foi testado.
+
 ## Git
 - Autor é só o Fabio. Nada de `Co-Authored-By`, "Generated with" ou menção a IA em commit, PR, código ou README.
 - Mensagem em português, curta, um assunto por commit.
