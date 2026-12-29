@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=HENwatch
+GenericName=Novidades do homebrew de PS5
+Comment=Avisa quando os projetos de homebrew do PS5 mudam no GitHub
+Exec=henwatch
+Icon=io.github.fabiogomes95.henwatch
+Terminal=false
+Categories=Qt;Utility;
+Keywords=PS5;homebrew;HEN;GitHub;firmware;
+StartupNotify=true

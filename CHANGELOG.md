@@ -4,6 +4,13 @@ O que mudou em cada versão, da mais nova para a mais antiga. A numeração segu
 
 ## [Não publicado]
 
+### Adicionado
+- Ícone do app, a letra H, na janela, no menu e na bandeja.
+- Receita do pacote para Arch e CachyOS, com o HENwatch no menu de aplicativos.
+
+### Corrigido
+- As instruções de instalação não citavam o `qt6-svg`. Sem ele, o ícone da bandeja não aparece.
+
 ## [0.5.0] - 2026-12-29
 
 Você escolhe o que acompanhar e diz qual é o firmware do seu console.

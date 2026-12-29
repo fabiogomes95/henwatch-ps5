@@ -2,7 +2,7 @@
 
 Avisa quando os projetos de homebrew do PS5 mudam no GitHub: ElNino, nexHEN, kstuff-ng e os que você adicionar. Mostra o que chegou desde a sua última visita e separa firmware e correções do resto.
 
-> **Em construção.** Já fica na bandeja verificando de fundo e avisa por notificação. Testado no KDE Plasma. Falta o instalador.
+> **Em construção.** Já fica na bandeja verificando de fundo e avisa por notificação. Testado no KDE Plasma. Falta o instalador do Windows.
 
 ![Janela do HENwatch no tema claro](docs/img/claro.png)
 
@@ -10,19 +10,19 @@ Avisa quando os projetos de homebrew do PS5 mudam no GitHub: ElNino, nexHEN, kst
 
 O app só lê páginas públicas do GitHub e avisa. Não baixa, não instala e não envia nada ao console.
 
-## Abrir a janela
+## Compilar e abrir
 
 No Arch e no CachyOS:
 
 ```bash
-sudo pacman -S --needed base-devel rust qt6-base qt6-declarative
+sudo pacman -S --needed base-devel rust qt6-base qt6-declarative qt6-svg
 cargo run -p henwatch-app
 ```
 
 No Ubuntu 24.04 ou mais novo, instale o Rust 1.88 ou mais novo pelo [rustup](https://rustup.rs) e:
 
 ```bash
-sudo apt install build-essential libgl-dev qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-layouts qml6-module-qtquick-templates qml6-module-qtqml-workerscript qml6-module-qt-labs-platform
+sudo apt install build-essential libgl-dev qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-layouts qml6-module-qtquick-templates qml6-module-qtqml-workerscript qml6-module-qt-labs-platform libqt6svg6
 cargo run -p henwatch-app
 ```
 
@@ -46,7 +46,7 @@ cargo run -p henwatch-core --example verificar -- --desde 34bfec132ba5f9b212c2be
 
 ## English
 
-PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. Work in progress: it runs in the system tray, checks hourly in the background and notifies on updates; installers come next.
+PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. Work in progress: it runs in the system tray, checks hourly in the background and notifies on updates; a Windows installer comes next.
 
 ## Aviso
 

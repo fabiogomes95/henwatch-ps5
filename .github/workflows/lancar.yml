@@ -18,6 +18,8 @@ jobs:
         run: |
           version=$(cargo metadata --no-deps --format-version 1 | jq -r '[.packages[].version] | unique | join(" ")')
           test "v$version" = "$GITHUB_REF_NAME"
+          grep -qx "pkgver=$version" pacotes/aur/PKGBUILD
+          grep -q "<release version=\"$version\"" pacotes/linux/*.metainfo.xml
           # Da seção desta versão até a próxima, sem os links do rodapé.
           awk -v v="$version" '/^## \[/ { on = index($0, "## [" v "]") == 1; next } /^\[[^]]+\]: / { next } on' CHANGELOG.md > notas.md
           grep -q '[^[:space:]]' notas.md

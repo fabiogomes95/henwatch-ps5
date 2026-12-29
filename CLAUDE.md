@@ -20,7 +20,8 @@ crates/henwatch-app/
   qml/tema/               cores, fontes e medidas
   dados/                  dados de exemplo
 docs/                     DESIGN.md, DESIGN-BASE.md e imagens
-pacotes/                  AUR e Windows, quando existirem
+pacotes/linux/            atalho do menu e ficha do app
+pacotes/aur/              PKGBUILD
 ```
 - Na raiz, só o que o GitHub, o Cargo ou as ferramentas procuram lá. Arquivo novo na raiz: perguntar antes.
 - Nome de arquivo e de tipo em inglês no código; pasta e documento em português.
@@ -58,7 +59,7 @@ pacotes/                  AUR e Windows, quando existirem
 - Todo arquivo importa `io.github.fabiogomes95.henwatch`; sem isso o `Theme` não é achado.
 - Nome de propriedade não começa com `on` seguido de maiúscula: o QML entende como sinal.
 - A bandeja e a notificação vêm do `Qt.labs.platform` (no KDE, o StatusNotifierItem). Por isso o app usa `QApplication` (não `QGuiApplication`) e liga o módulo `Widgets`.
-- Ícones da bandeja em `qml/icones/`, registrados pelo `icones.qrc`, em `qrc:/henwatch/`.
+- Ícones do app e da bandeja em `qml/icones/`, registrados pelo `icones.qrc`, em `qrc:/henwatch/`.
 - Fechar a janela não fecha o app: `onClosing` esconde e ele segue na bandeja. Sair é só pelo menu do ícone.
 - A notificação só é confirmada (`notified`) depois de sair, para não repetir.
 
@@ -73,7 +74,7 @@ pacotes/                  AUR e Windows, quando existirem
 3. Ligar os dois, com verificação periódica e o histórico de cada projeto. **Feita.**
 4. Bandeja e notificação. **Feita.**
 5. `Meu console` (firmware) e `Adicionar projeto`. **Feita.**
-6. Pacote para o AUR.
+6. Pacote para o AUR. Receita pronta em `pacotes/aur/`; falta publicar.
 7. Windows: instalador, bandeja e notificação de lá.
 
 Android fica fora por enquanto. Se voltar, o caminho é uma tela em Kotlin sobre o mesmo núcleo.
@@ -91,7 +92,7 @@ Uma etapa por vez. Não adiantar a próxima sem o ok do Fabio.
 - Mudou o visual: abrir com `cargo run -p henwatch-app -- --exemplo NOME` em `vazio`, `falha`, `longo`, `dia`, `ajustes` e `adicionar`, no claro e no escuro, só com o teclado e na janela mínima. O terminal não pode mostrar aviso do QML.
 
 ## Versões
-- Cada etapa pronta vira uma versão. O número fica só no `Cargo.toml` da raiz; o `Cargo.lock` acompanha.
+- Cada etapa pronta vira uma versão. O número muda em três lugares: `Cargo.toml` da raiz (o `Cargo.lock` acompanha), `pacotes/aur/PKGBUILD` e `pacotes/linux/*.metainfo.xml`. O `lancar.yml` confere.
 - Mudança que quem usa percebe entra no `CHANGELOG.md`, em `Não publicado`, no mesmo commit.
 - Para lançar: passar `Não publicado` para a versão com a data, atualizar os links do rodapé, commit `chore: versão X.Y.Z` e tag `vX.Y.Z`. O `lancar.yml` publica o Release com o texto do `CHANGELOG.md`.
 - O `CHANGELOG.md` diz também o que ainda não foi testado.
