@@ -95,7 +95,7 @@ pacotes/aur-bin/          PKGBUILD do programa pronto
 6. Ler do console o firmware e as versões guardadas. **Feita.**
 7. Pacote para o AUR. **Feita.** A cada versão, depois do Release: copiar o `pacotes/aur/PKGBUILD`, gerar o `.SRCINFO` e enviar, com o ok do Fabio. Quando o `compilar.yml` anexar o pacote ao Release, trocar a versão e o SHA-256 no `pacotes/aur-bin/PKGBUILD` e enviar também o `henwatch-ps5-bin`.
    - Se o Qt do Arch mudar e o programa pronto não abrir, só uma versão nova resolve: o arquivo já anexado não se troca.
-8. Site no GitHub Pages, com o `site.yml`.
+8. Site no GitHub Pages. **Feita.** O `site.yml` publica a cada push na `main` que muda o site ou o núcleo.
 9. Windows: instalador, bandeja e notificação de lá.
 
 Android fica fora por enquanto. Se voltar, o caminho é uma tela em Kotlin sobre o mesmo núcleo.

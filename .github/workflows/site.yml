@@ -1,8 +1,9 @@
-# Publica o site no GitHub Pages: a cada versão, ou à mão.
+# Publica o site no GitHub Pages quando ele ou o núcleo muda na main, ou à mão.
 name: Site
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: [site/**, crates/henwatch-core/**, crates/henwatch-web/**, docs/img/escuro.png, Cargo.lock, .github/workflows/site.yml]
   workflow_dispatch:
 
 permissions:
