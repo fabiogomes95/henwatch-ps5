@@ -1,7 +1,11 @@
 //! O que a pessoa escolheu: os projetos, o firmware do console e o filtro.
-use crate::{Error, Firmware, Project, Repo, Result, default_projects, store};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::store;
+use crate::{Error, Firmware, Project, Repo, Result, default_projects};
 use serde::{Deserialize, Serialize};
-use std::{net::Ipv4Addr, path::Path};
+use std::net::Ipv4Addr;
+#[cfg(not(target_arch = "wasm32"))]
+use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
@@ -26,10 +30,12 @@ impl Default for Settings {
 }
 
 impl Settings {
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn load(path: &Path) -> Result<Self> {
         store::load(path, Error::BadSettings)
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn save(&self, path: &Path) -> Result<()> {
         store::save(self, path)
     }

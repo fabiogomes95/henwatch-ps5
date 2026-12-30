@@ -3,7 +3,7 @@ use crate::{
     console::{Desk, Done, Job},
     view::{self, Known, Note, Screen},
 };
-use henwatch_core::{Checked, Error, Firmware, GitHub, Http, Monitor, Project, Repo, Report, Result, Settings, parse_address};
+use henwatch_core::{Checked, Error, Firmware, GitHub, Http, Monitor, Project, Repo, Result, Settings, parse_address};
 use std::{
     net::Ipv4Addr,
     path::PathBuf,
@@ -197,7 +197,7 @@ impl Live {
         match added {
             Ok((project, checked)) => {
                 let mut known = Known::new(project, String::new());
-                update(&mut known, &checked);
+                known.update(&checked);
                 self.known.push(known);
             }
             Err(e) => self.add_error = Some(e.to_string()),
@@ -249,7 +249,7 @@ impl Live {
                 // A lista pode ter mudado durante a consulta: quem foi removido não volta nem avisa.
                 all.retain(|checked| {
                     let known = self.known.iter_mut().find(|k| k.project.repo == checked.project.repo);
-                    known.map(|known| update(known, checked)).is_some()
+                    known.map(|known| known.update(checked)).is_some()
                 });
                 if let Some(mine) = self.settings.filter() {
                     for checked in &mut all {
@@ -296,22 +296,6 @@ impl Worker {
     }
 }
 
-fn update(known: &mut Known, checked: &Checked) {
-    match &checked.result {
-        Ok(report) => {
-            known.failure = None;
-            // Sem novidade, o ponto visto e o atual são o mesmo.
-            if is_quiet(report) {
-                known.current.clone_from(&report.label);
-            }
-            known.report = Some(report.clone());
-            known.past.clone_from(&checked.past);
-        }
-        // O que já estava na tela continua.
-        Err(e) => known.failure = Some(e.to_string()),
-    }
-}
-
 /// Monta a notificação a partir do que chegou. `None` se não há nada a avisar.
 fn notification(all: &[Checked]) -> Option<(String, String)> {
     let mut parts = vec![];
@@ -328,10 +312,6 @@ fn notification(all: &[Checked]) -> Option<(String, String)> {
     (!parts.is_empty()).then(|| ("HENwatch".to_owned(), parts.join("; ")))
 }
 
-fn is_quiet(report: &Report) -> bool {
-    report.changes.is_empty() && !report.rewritten
-}
-
 /// `~/.local/share/henwatch` no Linux e `%LOCALAPPDATA%\henwatch` no Windows.
 pub fn data_folder() -> Result<PathBuf> {
     let folder = dirs::data_local_dir().ok_or_else(|| Error::Io(std::io::Error::other("o sistema não informou a pasta de dados")))?;
@@ -345,7 +325,7 @@ fn now() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use henwatch_core::{Change, Kind, Mark, Source};
+    use henwatch_core::{Change, Kind, Mark, Report, Source};
 
     fn live(folder: &std::path::Path) -> Live {
         let monitor = Monitor::open(GitHub::new(None), folder.join("estado.json")).unwrap();

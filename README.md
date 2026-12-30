@@ -18,6 +18,14 @@ paru -S henwatch-ps5-bin
 
 Esse já vem compilado. Se preferir compilar no seu computador, o que leva alguns minutos, use o [`henwatch-ps5`](https://aur.archlinux.org/packages/henwatch-ps5). Depois, abra o HENwatch pelo menu de aplicativos. Em outros sistemas, veja [como compilar](#compilar-e-abrir).
 
+## Pelo navegador
+
+Para só acompanhar, sem instalar: **https://fabiogomes95.github.io/henwatch-ps5/**, no computador ou no celular.
+
+- Mostra os mesmos projetos, aceita outros e filtra pelo seu firmware.
+- O que você marca fica guardado só naquele navegador.
+- Não avisa com a página fechada nem lê do PS5. Para isso, instale o app.
+
 ## O que ele faz
 
 - **Verifica de hora em hora** e avisa por notificação. Fechar a janela não fecha o app: ele continua na bandeja, e `Sair` fica no menu do ícone.

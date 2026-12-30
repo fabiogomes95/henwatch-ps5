@@ -1,9 +1,18 @@
 //! Compara um projeto com o que já foi visto.
 use crate::{
-    Asset, Entry, Firmware, GitHub, Kind, Mark, Project, Repo, Result, Source, Transport,
+    Entry, Firmware, GitHub, Kind, Mark, Project, Repo, Result, Source, Transport,
     github::{Commit, Release, is_sha},
     text,
 };
+
+/// Um arquivo publicado numa versão, com a impressão digital que o GitHub informa.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Asset {
+    pub version: String,
+    pub prerelease: bool,
+    pub size: u64,
+    pub sha256: String,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Change {

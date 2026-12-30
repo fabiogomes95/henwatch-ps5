@@ -1,7 +1,6 @@
 //! O que aparece na tela, montado a partir do que o núcleo encontrou. Só texto e ordem;
-//! as regras ficam no `henwatch-core`.
-use crate::console::{ConsoleView, InConsole};
-use henwatch_core::{Change, Firmware, Kind, Project, Report, Settings, Source, Verdict};
+//! as regras ficam nos outros módulos. Serve à janela e ao site.
+use crate::{Change, Checked, Firmware, Kind, Project, Report, Settings, Source, Verdict};
 use serde::Serialize;
 
 /// Quantos traços cabem na linha da maré.
@@ -36,6 +35,33 @@ pub struct Screen {
     pub page: &'static str,
     pub console: ConsoleView,
     pub projects: Vec<Row>,
+}
+
+#[derive(Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConsoleView {
+    pub on: bool,
+    pub address: String,
+    /// Procurando na rede ou lendo.
+    pub busy: Option<&'static str>,
+    pub read_at: Option<u64>,
+    /// Firmware que o próprio console informou.
+    pub firmware: String,
+    /// O que precisa ser corrigido: endereço errado, busca sem resultado.
+    pub problem: Option<String>,
+    /// O que a última leitura não conseguiu. Console desligado é normal, não é erro.
+    pub hint: Option<String>,
+}
+
+/// O que há do projeto no console.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InConsole {
+    pub text: String,
+    /// A versão mais nova no GitHub, se o console tem uma anterior.
+    pub newer: Option<String>,
+    /// Quando foi lido, se a última tentativa não conseguiu.
+    pub since: Option<u64>,
 }
 
 /// O texto de uma notificação do sistema.
@@ -143,6 +169,22 @@ impl Known {
             failure: self.failure.clone(),
             past: self.past.iter().filter_map(|c| c.for_console(mine)).collect(),
             current: self.current.clone(),
+        }
+    }
+
+    /// Recebe o resultado de uma verificação. Se ela falhou, o que já estava na tela continua.
+    pub fn update(&mut self, checked: &Checked) {
+        match &checked.result {
+            Ok(report) => {
+                self.failure = None;
+                // Sem novidade, o ponto visto e o atual são o mesmo.
+                if report.changes.is_empty() && !report.rewritten {
+                    self.current.clone_from(&report.label);
+                }
+                self.report = Some(report.clone());
+                self.past.clone_from(&checked.past);
+            }
+            Err(e) => self.failure = Some(e.to_string()),
         }
     }
 
@@ -317,7 +359,8 @@ fn history(past: &[Change], fresh: &[Change]) -> Vec<Item> {
 /// O título sem o número da versão, que já aparece ao lado. Vazio se não sobra nada.
 fn own_title(c: &Change) -> &str {
     let rest = c.title.strip_prefix(&c.label).unwrap_or(&c.title);
-    if rest.len() == c.title.len() { rest } else { rest.trim_start_matches([':', '-', '–', '—', ' ']) }
+    let rest = if rest.len() == c.title.len() { rest } else { rest.trim_start_matches([':', '-', '–', '—', ' ']) };
+    if rest.eq_ignore_ascii_case("release") { "" } else { rest }
 }
 
 /// Uma linha sobre a mudança: o título ou, se ele é só o número da versão, o começo das notas.
@@ -335,7 +378,7 @@ fn summary(c: &Change) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use henwatch_core::{Mark, default_projects};
+    use crate::{Mark, default_projects};
 
     fn change(n: usize, kind: Kind) -> Change {
         Change {
@@ -425,6 +468,7 @@ mod tests {
         for (title, notes, says) in [
             ("v1.50", "## What's Changed\n\n* Fix `boot` on 14.42\n* x", "Fix boot on 14.42"),
             ("v1.50: Boot fix", "x", "Boot fix"),
+            ("v1.50 RELEASE", "Adds cheats", "Adds cheats"),
             ("nexHEN v1.50", "x", "nexHEN v1.50"),
             ("v1.50", "# Fixes", "Fixes"),
             ("v1.50", "", ""),

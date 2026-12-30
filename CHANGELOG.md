@@ -4,6 +4,12 @@ O que mudou em cada versão, da mais nova para a mais antiga. A numeração segu
 
 ## [Não publicado]
 
+### Adicionado
+- Versão para o navegador, no computador e no celular, sem instalar. Acompanha os mesmos projetos, aceita outros e filtra pelo firmware. Não avisa com a página fechada nem lê do PS5.
+
+### Corrigido
+- Versão publicada só como "RELEASE" mostra o começo das notas no lugar.
+
 ## [0.10.0] - 2026-12-30
 
 O painel de cada projeto mostra o que mudou por último, mesmo quando não há novidade.

@@ -9,6 +9,8 @@ App de mesa para Linux e Windows que avisa quando os projetos de homebrew do PS5
 - Rust, Qt 6 e QML pelo `cxx-qt`. Kirigami só onde ajuda no comportamento do KDE.
 - `crates/henwatch-core/`: regras, rede e estado. Não importa Qt nem nada específico de um sistema.
 - `crates/henwatch-app/`: janela, bandeja e notificação. Não tem regra de negócio.
+- A tela é montada em `henwatch-core/src/view.rs`, e serve à janela e ao site.
+- `crates/henwatch-web/` e `site/`: o site, sem framework nem dependência em JavaScript.
 
 ## Onde fica cada coisa
 ```
@@ -19,6 +21,8 @@ crates/henwatch-app/
   qml/componentes/        peças que se repetem
   qml/tema/               cores, fontes e medidas
   dados/                  dados de exemplo
+crates/henwatch-web/      o núcleo dentro do navegador, em WebAssembly
+site/                     a página e o montar.sh, que gera target/site
 docs/                     DESIGN.md, DESIGN-BASE.md e imagens
 pacotes/linux/            atalho do menu e ficha do app
 pacotes/aur/              PKGBUILD que compila
@@ -59,6 +63,14 @@ pacotes/aur-bin/          PKGBUILD do programa pronto
 - Sem `unwrap()`, `expect()` ou `panic!` fora de testes. Erro em português: o que houve e o que dá para fazer.
 - Toda chamada de rede tem tempo limite e não trava a janela.
 
+## Site
+- Só acompanha: nada de ler do console, conta, cookie ou serviço de terceiros. O que a pessoa marca fica no `localStorage`.
+- O navegador de quem visita consulta o GitHub direto, sem token. Recarregar em menos de 10 minutos usa as respostas em cache.
+- Quando falta resposta, o Rust devolve os endereços em `want` e a página repete o pedido. A tentativa roda numa cópia do `Monitor`.
+- Texto só por `textContent`. A política de segurança do `index.html` só libera o próprio site e `api.github.com`.
+- O que usa disco ou rede local no núcleo fica sob `cfg(not(target_arch = "wasm32"))`.
+- Testar: `site/montar.sh` e um servidor em `target/site`. As cores do `estilo.css` repetem as do `Theme.qml`: mudar nos dois.
+
 ## QML
 - Compatível com o Qt 6.4, o do Ubuntu 24.04. Nada de propriedade mais nova sem alternativa.
 - Texto só pelo `PlainText`, que nunca interpreta HTML.
@@ -83,7 +95,8 @@ pacotes/aur-bin/          PKGBUILD do programa pronto
 6. Ler do console o firmware e as versões guardadas. **Feita.**
 7. Pacote para o AUR. **Feita.** A cada versão, depois do Release: copiar o `pacotes/aur/PKGBUILD`, gerar o `.SRCINFO` e enviar, com o ok do Fabio. Quando o `compilar.yml` anexar o pacote ao Release, trocar a versão e o SHA-256 no `pacotes/aur-bin/PKGBUILD` e enviar também o `henwatch-ps5-bin`.
    - Se o Qt do Arch mudar e o programa pronto não abrir, só uma versão nova resolve: o arquivo já anexado não se troca.
-8. Windows: instalador, bandeja e notificação de lá.
+8. Site no GitHub Pages, com o `site.yml`.
+9. Windows: instalador, bandeja e notificação de lá.
 
 Android fica fora por enquanto. Se voltar, o caminho é uma tela em Kotlin sobre o mesmo núcleo.
 

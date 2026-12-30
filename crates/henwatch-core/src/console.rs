@@ -1,6 +1,6 @@
 //! O que dá para ler do PS5 pela rede de casa: o firmware e as versões guardadas dos projetos
 //! que já vêm com o app. Só leitura. Guardado não é o mesmo que rodando.
-use crate::{Error, Firmware, Repo, Result, ftp::Ftp, store, text};
+use crate::{Asset, Error, Firmware, Repo, Result, ftp::Ftp, store, text};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -10,15 +10,6 @@ use std::{
     path::Path,
     time::{Duration, Instant},
 };
-
-/// Um arquivo publicado numa versão, com a impressão digital que o GitHub informa.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Asset {
-    pub version: String,
-    pub prerelease: bool,
-    pub size: u64,
-    pub sha256: String,
-}
 
 /// Onde procurar um projeto no console.
 struct Target {

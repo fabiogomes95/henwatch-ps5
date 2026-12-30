@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/henwatch-core", "crates/henwatch-app"]
+members = ["crates/henwatch-core", "crates/henwatch-app", "crates/henwatch-web"]
 
 [workspace.package]
 version = "0.10.0"
@@ -9,6 +9,15 @@ rust-version = "1.89"
 license = "GPL-3.0-only"
 repository = "https://github.com/fabiogomes95/henwatch-ps5"
 publish = false
+
+# O site: o arquivo pequeno vale mais que a compilação rápida.
+[profile.site]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
 
 [workspace.lints.clippy]
 unwrap_used = "deny"

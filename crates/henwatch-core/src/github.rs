@@ -1,8 +1,10 @@
 //! Conversa com a API do GitHub. Só leitura.
 use crate::{Error, Project, Repo, Result, Source};
 use serde::{Deserialize, de::DeserializeOwned};
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Uma comparação grande traz o conteúdo dos arquivos junto.
 const MAX_BODY: u64 = 30 * 1024 * 1024;
 
@@ -22,6 +24,7 @@ pub trait Transport: Send + Sync {
     fn get(&self, path: &str) -> Result<Reply>;
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// O transporte de verdade. Bloqueia: a interface chama fora da linha principal.
 pub struct Http {
     agent: ureq::Agent,
@@ -29,6 +32,7 @@ pub struct Http {
     token: Option<String>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Http {
     pub fn new(token: Option<String>) -> Self {
         // Só na compilação de teste, para abrir a janela contra um servidor local.
@@ -51,6 +55,7 @@ impl Http {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Transport for Http {
     fn get(&self, path: &str) -> Result<Reply> {
         let mut call = self
@@ -135,10 +140,12 @@ struct RepoInfo {
     full_name: Repo,
 }
 
+#[derive(Clone)]
 pub struct GitHub<T> {
     transport: T,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl GitHub<Http> {
     pub fn new(token: Option<String>) -> Self {
         Self { transport: Http::new(token) }
@@ -205,6 +212,7 @@ impl<T: Transport> GitHub<T> {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Segundos desde 1970. Relógio antes disso conta como zero.
 pub(crate) fn unix_now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())

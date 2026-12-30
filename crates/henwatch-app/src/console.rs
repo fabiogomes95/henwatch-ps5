@@ -1,35 +1,7 @@
 //! O console na tela: a última leitura e o que está em andamento.
-use crate::view::{Known, Screen};
+use crate::view::{ConsoleView, InConsole, Known, Screen};
 use henwatch_core::{Answer, Asset, Console, Firmware, Reading, Repo, Result, Settings, Stored, is_readable, newer_than};
-use serde::Serialize;
 use std::{net::Ipv4Addr, path::PathBuf};
-
-#[derive(Debug, Default, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ConsoleView {
-    pub on: bool,
-    pub address: String,
-    /// Procurando na rede ou lendo.
-    pub busy: Option<&'static str>,
-    pub read_at: Option<u64>,
-    /// Firmware que o próprio console informou.
-    pub firmware: String,
-    /// O que precisa ser corrigido: endereço errado, busca sem resultado.
-    pub problem: Option<String>,
-    /// O que a última leitura não conseguiu. Console desligado é normal, não é erro.
-    pub hint: Option<String>,
-}
-
-/// O que há do projeto no console.
-#[derive(Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct InConsole {
-    pub text: String,
-    /// A versão mais nova no GitHub, se o console tem uma anterior.
-    pub newer: Option<String>,
-    /// Quando foi lido, se a última tentativa não conseguiu.
-    pub since: Option<u64>,
-}
 
 #[derive(Default)]
 pub struct Desk {

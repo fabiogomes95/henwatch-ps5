@@ -1,10 +1,11 @@
 //! O que já foi visto e avisado, num arquivo JSON.
-use crate::{Error, Repo, Result, store};
+use crate::Repo;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::{Error, Result, store};
 use serde::{Deserialize, Serialize};
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::Path,
-};
+use std::collections::{BTreeMap, BTreeSet};
+#[cfg(not(target_arch = "wasm32"))]
+use std::path::Path;
 
 /// Até onde a pessoa já viu um projeto.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,10 +38,12 @@ pub struct State {
 }
 
 impl State {
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn load(path: &Path) -> Result<Self> {
         store::load(path, Error::BadState)
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn save(&self, path: &Path) -> Result<()> {
         store::save(self, path)
     }

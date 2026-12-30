@@ -1,0 +1,20 @@
+[package]
+name = "henwatch-web"
+description = "O núcleo do HENwatch PS5 dentro do navegador"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+henwatch-core = { path = "../henwatch-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lints]
+workspace = true

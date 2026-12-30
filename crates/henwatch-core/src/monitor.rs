@@ -3,7 +3,9 @@ use crate::{
     Change, Entry, Error, GitHub, Mark, Project, Repo, Report, Result, State, Transport,
     check::{self, PAST},
 };
-use std::{collections::HashMap, path::PathBuf};
+use std::collections::HashMap;
+#[cfg(not(target_arch = "wasm32"))]
+use std::path::PathBuf;
 
 /// De quanto em quanto tempo verificar, em segundos.
 const INTERVAL: u64 = 60 * 60;
@@ -20,9 +22,12 @@ pub struct Checked {
     pub past: Vec<Change>,
 }
 
+#[derive(Clone)]
 pub struct Monitor<T> {
     hub: GitHub<T>,
-    path: PathBuf,
+    /// Vazio quando quem chama guarda o estado.
+    #[cfg(not(target_arch = "wasm32"))]
+    path: Option<PathBuf>,
     state: State,
     /// Histórico de cada projeto até o ponto visto. Só muda quando esse ponto anda.
     past: HashMap<String, (Mark, Vec<Change>)>,
@@ -32,9 +37,27 @@ pub struct Monitor<T> {
 }
 
 impl<T: Transport> Monitor<T> {
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn open(hub: GitHub<T>, path: PathBuf) -> Result<Self> {
         let state = State::load(&path)?;
-        Ok(Self { hub, path, state, past: HashMap::new(), limited_until: 0, next_check: 0 })
+        Ok(Self { path: Some(path), ..Self::resume(hub, state) })
+    }
+
+    /// Sem arquivo: o estado vem de fora e volta por [`Monitor::state`].
+    pub fn resume(hub: GitHub<T>, state: State) -> Self {
+        Self {
+            hub,
+            #[cfg(not(target_arch = "wasm32"))]
+            path: None,
+            state,
+            past: HashMap::new(),
+            limited_until: 0,
+            next_check: 0,
+        }
+    }
+
+    pub fn state(&self) -> &State {
+        &self.state
     }
 
     pub fn entry(&self, repo: &Repo) -> Option<&Entry> {
@@ -162,7 +185,10 @@ impl<T: Transport> Monitor<T> {
     /// Só troca o estado em memória se gravou.
     fn commit(&mut self, state: State) -> Result<()> {
         if state != self.state {
-            state.save(&self.path)?;
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(path) = &self.path {
+                state.save(path)?;
+            }
             self.state = state;
         }
         Ok(())

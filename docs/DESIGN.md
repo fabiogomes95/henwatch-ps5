@@ -81,3 +81,10 @@ O componente próprio. Mostra os commits de um projeto na ordem em que chegaram.
 - O título do commit aparece como o autor escreveu, em inglês. Tradução, se entrar, vem marcada como tradução.
 - Notificação: `ElNino: 2 correções novas`. Várias de uma vez viram uma só.
 - O app só avisa. Nunca diz que o console está atualizado: ele vê o arquivo guardado, não o que está rodando.
+
+## Site
+
+- Mesmas cores, textos e ordem do painel. Muda só o que o navegador pede.
+- Abaixo de 720 px, a lista fica em cima do painel e a página inteira rola. Botão e campo têm 40 px, e no histórico o título vai para a linha de baixo.
+- Sem versão no rodapé: no lugar, `Instalar o app`.
+- O filtro se chama `Mostrar só o que afeta meu console`, porque o site não avisa.

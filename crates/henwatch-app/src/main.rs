@@ -8,7 +8,8 @@ mod console;
 mod live;
 mod sample;
 mod single;
-mod view;
+
+use henwatch_core::view;
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
 use cxx_qt_lib_extras::QApplication;

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>HENwatch PS5</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Acompanhe as novidades dos projetos de homebrew do PS5 no GitHub.">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<!-- Nada de fora entra na página; as consultas só vão para o GitHub. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="pagina.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>HENwatch</h1>
+  <p id="headline" role="status"></p>
+  <button id="seen" type="button" hidden>Marcar como visto</button>
+  <button id="gear" class="icon" type="button" aria-label="Configurações" aria-pressed="false"></button>
+  <button id="check" class="primary" type="button" disabled>Verificar agora</button>
+</header>
+<main>
+  <nav aria-label="Projetos">
+    <ul id="list"></ul>
+    <div id="adding">
+      <button id="opener" type="button">Adicionar projeto</button>
+      <form id="form" hidden>
+        <input id="address" aria-label="Projeto no GitHub: dono/projeto ou link" placeholder="dono/projeto ou link" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="wrong">
+        <p id="wrong" class="danger" role="alert"></p>
+        <div class="buttons">
+          <button id="submit" type="submit">Adicionar</button>
+          <button id="cancel" type="button">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </nav>
+  <section id="panel" tabindex="-1" aria-label="Projeto aberto"><noscript>O HENwatch precisa de JavaScript para consultar o GitHub.</noscript></section>
+</main>
+<footer>
+  <p id="checked"></p>
+  <a href="https://github.com/fabiogomes95/henwatch-ps5#instalar" rel="noopener">Instalar o app</a>
+</footer>
+</body>
+</html>

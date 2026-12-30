@@ -1,4 +1,4 @@
-# Confere a cada push na main e em todo PR: o núcleo no Linux e no Windows, e a janela no Linux.
+# Confere a cada push na main e em todo PR: o núcleo no Linux e no Windows, o site e a janela no Linux.
 name: Conferir
 on:
   push:
@@ -25,8 +25,18 @@ jobs:
         with: { persist-credentials: false }
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
       - run: cargo fmt --all --check
-      - run: cargo clippy --locked -p henwatch-core --all-targets -- -D warnings
-      - run: cargo test --locked -p henwatch-core
+      - run: cargo clippy --locked -p henwatch-core -p henwatch-web --all-targets -- -D warnings
+      - run: cargo test --locked -p henwatch-core -p henwatch-web
+
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown && rustup default stable
+      - run: cargo clippy --locked -p henwatch-web --target wasm32-unknown-unknown -- -D warnings
+      - run: site/montar.sh
 
   janela:
     # O Qt 6.4 daqui é o mais antigo aceito.
