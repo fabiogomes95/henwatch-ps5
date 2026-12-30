@@ -2,7 +2,9 @@
 
 Avisa quando os projetos de homebrew do PS5 mudam no GitHub: ElNino, nexHEN, kstuff-ng e os que você adicionar. Mostra o que chegou desde a sua última visita e separa firmware e correções do resto.
 
-> Testado no KDE Plasma. No Windows ainda não há instalador.
+**[Abrir no navegador](https://fabiogomes95.github.io/henwatch-ps5/)** · [Instalar no Linux](#instalar) · [English](#english)
+
+> O HENwatch não desbloqueia o PS5: só acompanha os projetos e mostra o que mudou. Testado no KDE Plasma. No Windows, use pelo navegador: ainda não há instalador.
 
 ![Janela do HENwatch no tema claro](docs/img/claro.png)
 
@@ -30,6 +32,7 @@ Para só acompanhar, sem instalar: **https://fabiogomes95.github.io/henwatch-ps5
 
 - **Verifica de hora em hora** e avisa por notificação. Fechar a janela não fecha o app: ele continua na bandeja, e `Sair` fica no menu do ícone.
 - **Separa o que importa:** firmware e correções aparecem em destaque. Se você informar o firmware do seu PS5, dá para avisar só do que afeta ele.
+- **Mostra o histórico:** a última mudança, as mais recentes e um gráfico, com link para cada uma no GitHub. `Marcar como visto` separa o que é novo do que você já viu.
 - **Acompanha outros projetos:** em `Adicionar projeto`, cole `dono/projeto` ou o link do GitHub.
 - **Lê do PS5, se você quiser:** mostra o firmware e a versão guardada do nexHEN e do kstuff-ng.
 
@@ -62,7 +65,7 @@ sudo pacman -S --needed base-devel rust qt6-base qt6-declarative qt6-svg
 cargo run -p henwatch-app
 ```
 
-No Ubuntu 24.04 ou mais novo, instale o Rust 1.88 ou mais novo pelo [rustup](https://rustup.rs) e:
+No Ubuntu 24.04 ou mais novo, instale o Rust 1.89 ou mais novo pelo [rustup](https://rustup.rs) e:
 
 ```bash
 sudo apt install build-essential libgl-dev qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-layouts qml6-module-qtquick-templates qml6-module-qtqml-workerscript qml6-module-qt-labs-platform libqt6svg6
@@ -70,6 +73,18 @@ cargo run -p henwatch-app
 ```
 
 Para ver as telas com dados de exemplo, acrescente `-- --exemplo` com `normal`, `vazio`, `falha`, `longo`, `dia`, `ajustes`, `adicionar`, `console` ou `mudancas`.
+
+## Montar o site
+
+O site roda as mesmas regras do app, compiladas para WebAssembly. Não precisa do Qt.
+
+```bash
+rustup target add wasm32-unknown-unknown
+site/montar.sh
+python3 -m http.server -d target/site 8000
+```
+
+Depois, abra `http://localhost:8000`.
 
 ## Testar o núcleo no terminal
 
@@ -87,7 +102,7 @@ cargo run -p henwatch-core --example verificar -- --desde 34bfec132ba5f9b212c2be
 
 ## English
 
-PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. It runs in the system tray, checks hourly and notifies on updates. Optionally, it reads the firmware and the stored nexHEN and kstuff-ng versions from your PS5 over the local network, read-only. The interface is in Portuguese. On Arch, install `henwatch-ps5-bin` (prebuilt) or `henwatch-ps5` from the AUR; there is no Windows installer yet.
+PS5 homebrew update notifier for Linux, also available [in the browser](https://fabiogomes95.github.io/henwatch-ps5/). It does not jailbreak the console. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. The app runs in the system tray, checks hourly and notifies on updates. Optionally, it reads the firmware and the stored nexHEN and kstuff-ng versions from your PS5 over the local network, read-only. The interface is in Portuguese. On Arch, install `henwatch-ps5-bin` (prebuilt) or `henwatch-ps5` from the AUR; there is no Windows installer yet.
 
 ## Aviso
 
