@@ -65,6 +65,7 @@ O componente próprio. Mostra os commits de um projeto na ordem em que chegaram.
 - Ícone da bandeja: o mesmo H, sem fundo. Com algo a atualizar, ganha um ponto âmbar no canto.
 - **Configurações:** a engrenagem do topo troca o painel; a lista continua à vista, sem linha aberta. Clicar num projeto, na engrenagem ou `Esc` volta.
 - **Ler do console:** nas configurações, desligado de início. Ligado, mostra o IP, `Procurar na rede` e a hora da leitura. O firmware lido trava a lista manual.
+- **Saves:** abaixo do IP, `Guardar os saves neste computador`. Lista o nome do jogo à esquerda, a última cópia e a quantidade à direita. `Abrir a pasta` só aparece com alguma cópia.
 - **No painel:** `No seu console: v1.05`, abaixo da versão. Em `warning`, com ícone, se o GitHub tem uma mais nova.
 - **Adicionar projeto:** no pé da lista. Vira um campo com `Adicionar` e `Cancelar`; o erro aparece embaixo do campo.
 - **Remover projeto:** no pé do painel, em `danger`, sem preencher. O que a pessoa adicionou traz `Projeto adicionado por você`.

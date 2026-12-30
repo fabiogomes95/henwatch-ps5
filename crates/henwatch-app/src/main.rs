@@ -6,6 +6,7 @@ mod bridge;
 mod console;
 mod live;
 mod sample;
+mod saves;
 mod view;
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};

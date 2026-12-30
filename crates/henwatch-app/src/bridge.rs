@@ -71,6 +71,11 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "findConsole"]
         fn find_console(self: Pin<&mut Self>);
+
+        /// Liga a cópia dos saves para este computador.
+        #[qinvokable]
+        #[cxx_name = "setKeepSaves"]
+        fn set_keep_saves(self: Pin<&mut Self>, on: bool);
     }
 
     impl cxx_qt::Threading for Watcher {}
@@ -116,6 +121,14 @@ impl Default for WatcherRust {
 
 impl qobject::Watcher {
     fn check_now(mut self: Pin<&mut Self>) {
+        if let Data::Live(live) = &mut self.as_mut().rust_mut().data {
+            live.hurry_saves();
+        }
+        self.as_mut().save_games();
+        self.check_projects();
+    }
+
+    fn check_projects(mut self: Pin<&mut Self>) {
         // O `queue` só falha se a janela já fechou, e aí não há o que atualizar.
         let window = self.qt_thread();
         match &mut self.as_mut().rust_mut().data {
@@ -153,10 +166,11 @@ impl qobject::Watcher {
         self.refresh();
     }
 
-    fn tick(self: Pin<&mut Self>) {
+    fn tick(mut self: Pin<&mut Self>) {
         if matches!(&self.data, Data::Live(live) if live.is_time()) {
-            self.check_now();
+            self.as_mut().check_projects();
         }
+        self.save_games();
     }
 
     fn mark_seen(mut self: Pin<&mut Self>) {
@@ -286,6 +300,34 @@ impl qobject::Watcher {
             }
             Data::Sample(sample) => sample.search(),
         }
+        self.refresh();
+    }
+
+    fn set_keep_saves(mut self: Pin<&mut Self>, on: bool) {
+        match &mut self.as_mut().rust_mut().data {
+            Data::Live(live) => live.set_keep_saves(on),
+            Data::Sample(sample) => sample.set_keep_saves(on),
+        }
+        self.as_mut().save_games();
+        self.refresh();
+    }
+
+    /// Copia os saves, se estiver ligado e for hora.
+    fn save_games(mut self: Pin<&mut Self>) {
+        let window = self.qt_thread();
+        let Data::Live(live) = &mut self.as_mut().rust_mut().data else { return };
+        let Some(job) = live.start_saving() else { return };
+        std::thread::spawn(move || {
+            let done = job.run();
+            window
+                .queue(move |mut watcher| {
+                    if let Data::Live(live) = &mut watcher.as_mut().rust_mut().data {
+                        live.finish_saving(done);
+                    }
+                    watcher.refresh();
+                })
+                .ok();
+        });
         self.refresh();
     }
 

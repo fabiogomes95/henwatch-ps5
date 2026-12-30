@@ -1,6 +1,7 @@
 //! Os dados de verdade: o `Monitor` do núcleo e o que ele já respondeu.
 use crate::{
     console::{Desk, Done, Job},
+    saves::{SaveDesk, SaveDone, SaveJob},
     view::{self, Known, Note, Screen},
 };
 use henwatch_core::{Checked, Error, Firmware, GitHub, Http, Monitor, Project, Repo, Report, Result, Settings, parse_address};
@@ -35,6 +36,7 @@ pub struct Live {
     /// Novidades que ainda não viraram notificação na tela.
     pending: Option<Pending>,
     console: Desk,
+    saves: SaveDesk,
 }
 
 /// A parte que trabalha fora da linha da janela.
@@ -65,6 +67,7 @@ impl Live {
             problem: None,
             pending: None,
             console: Desk::default(),
+            saves: SaveDesk::default(),
         };
         if let Err(e) = live.load() {
             live.problem = Some(e.to_string());
@@ -82,6 +85,7 @@ impl Live {
         self.known = self.settings.projects.iter().map(|p| Known::new(p.clone(), label(p))).collect();
         self.worker = Some(Worker { monitor: Arc::new(Mutex::new(monitor)) });
         self.console = Desk::open(folder.join("console.json"));
+        self.saves = SaveDesk::open(folder.join("saves"), folder.join("saves.json"));
         Ok(())
     }
 
@@ -96,7 +100,26 @@ impl Live {
             ..view::screen(&self.known, &self.settings, self.checking)
         };
         self.console.show(&mut screen, &self.known, &self.settings);
+        screen.saves = self.saves.view(&self.settings);
         screen
+    }
+
+    pub fn set_keep_saves(&mut self, on: bool) {
+        self.apply(|s| s.keep_saves = on);
+        self.saves.hurry();
+    }
+
+    /// Quem pediu para verificar agora também quer os saves de agora.
+    pub fn hurry_saves(&mut self) {
+        self.saves.hurry();
+    }
+
+    pub fn start_saving(&mut self) -> Option<SaveJob> {
+        self.saves.start(&self.settings, now())
+    }
+
+    pub fn finish_saving(&mut self, done: SaveDone) {
+        self.saves.finish(done, now());
     }
 
     pub fn set_read_console(&mut self, on: bool) {
@@ -115,6 +138,7 @@ impl Live {
         if self.settings.console != Some(ip) {
             self.apply(|s| s.console = Some(ip));
             self.console.forget();
+            self.saves.hurry();
         }
     }
 
@@ -363,6 +387,7 @@ mod tests {
             problem: None,
             pending: None,
             console: Desk::default(),
+            saves: SaveDesk::default(),
         }
     }
 

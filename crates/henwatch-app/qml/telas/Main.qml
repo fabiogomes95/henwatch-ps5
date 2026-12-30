@@ -112,6 +112,7 @@ Window {
             onReadConsoleChosen: (on) => watcher.setReadConsole(on)
             onAddressChosen: (address) => watcher.setConsole(address)
             onSearchRequested: watcher.findConsole()
+            onKeepSavesChosen: (on) => watcher.setKeepSaves(on)
         }
     }
     Component {

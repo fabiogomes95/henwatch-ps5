@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, HashMap},
-    fmt::Write,
     io,
     net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket},
     path::Path,
@@ -214,10 +213,7 @@ impl Console {
         }
         let mut hash = Sha256::new();
         ftp.download(path, size + 1, |piece| hash.update(piece))?;
-        let mut sha = String::with_capacity(64);
-        for byte in hash.finalize() {
-            _ = write!(sha, "{byte:02x}");
-        }
+        let sha = text::hex(&hash.finalize());
         self.known.insert(key, sha.clone());
         Ok(sha)
     }
@@ -309,87 +305,21 @@ fn ask_manager(host: Ipv4Addr, port: u16, catalog: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{
-        io::{BufRead, BufReader, Write},
-        net::{TcpListener, TcpStream},
-        sync::{Arc, Mutex},
-        thread,
-    };
+    use crate::fake_ftp::{FakeFtp, closed};
+    use std::thread;
 
     const HERE: Ipv4Addr = Ipv4Addr::LOCALHOST;
 
-    /// Um FTP de mentira. Anota os comandos e responde com o que está em `files`.
-    fn ftp(files: &'static [(&'static str, &'static [u8])]) -> (u16, Arc<Mutex<Vec<String>>>) {
-        let listener = TcpListener::bind((HERE, 0)).unwrap();
-        let port = listener.local_addr().unwrap().port();
-        let log = Arc::new(Mutex::new(vec![]));
-        let seen = log.clone();
-        thread::spawn(move || {
-            for stream in listener.incoming() {
-                serve(stream.unwrap(), files, &seen);
-            }
-        });
-        (port, log)
-    }
-
-    fn serve(mut out: TcpStream, files: &[(&str, &[u8])], seen: &Mutex<Vec<String>>) {
-        let input = BufReader::new(out.try_clone().unwrap());
-        let mut say = |text: &str| out.write_all(format!("{text}\r\n").as_bytes()).unwrap();
-        say("220-oi\r\n220 pronto");
-        let (mut here, mut data) = (String::new(), None::<TcpListener>);
-        for line in input.lines().map_while(io::Result::ok) {
-            seen.lock().unwrap().push(line.clone());
-            let (verb, arg) = line.split_once(' ').unwrap_or((&line, ""));
-            match verb {
-                "USER" => say("331 senha"),
-                "PASS" | "TYPE" => say("200 ok"),
-                "CWD" if files.iter().any(|(p, _)| p.starts_with(&format!("{arg}/"))) => {
-                    here = format!("{arg}/");
-                    say("250 ok");
-                }
-                "PASV" => {
-                    let listener = TcpListener::bind((HERE, 0)).unwrap();
-                    let [high, low] = listener.local_addr().unwrap().port().to_be_bytes();
-                    data = Some(listener);
-                    // Endereço errado de propósito: o cliente só pode usar a porta.
-                    say(&format!("227 ok (8,8,8,8,{high},{low})"));
-                }
-                "LIST" => {
-                    say("150 vai");
-                    let mut to = data.take().unwrap().accept().unwrap().0;
-                    let mut names: Vec<String> = vec![];
-                    for (path, body) in files {
-                        let Some(rest) = path.strip_prefix(&here) else { continue };
-                        let row = match rest.split_once('/') {
-                            Some((folder, _)) => format!("drwxrwxrwx 2 0 0 65536 Dec 29 07:38 {folder}\r\n"),
-                            None => format!("-rw-r--r-- 1 0 0 {} Dec 29 03:55 {rest}\r\n", body.len()),
-                        };
-                        if !names.contains(&row) {
-                            to.write_all(row.as_bytes()).unwrap();
-                            names.push(row);
-                        }
-                    }
-                    drop(to);
-                    say("226 fim");
-                }
-                "RETR" => {
-                    say("150 vai");
-                    let body = files.iter().find(|(p, _)| *p == arg).unwrap().1;
-                    data.take().unwrap().accept().unwrap().0.write_all(body).unwrap();
-                    say("226 fim");
-                }
-                _ => say("550 nao"),
-            }
+    fn ftp(files: &[(&str, &[u8])]) -> FakeFtp {
+        let ftp = FakeFtp::start();
+        for (path, body) in files {
+            ftp.put(path, body, "Dec 29 03:55");
         }
-    }
-
-    /// Uma porta em que ninguém atende.
-    fn closed() -> u16 {
-        TcpListener::bind((HERE, 0)).unwrap().local_addr().unwrap().port()
+        ftp
     }
 
     fn asset(version: &str, body: &[u8]) -> Asset {
-        let sha256 = Sha256::digest(body).iter().map(|b| format!("{b:02x}")).collect();
+        let sha256 = text::hex(&Sha256::digest(body));
         Asset { version: version.into(), prerelease: false, size: body.len() as u64, sha256 }
     }
 
@@ -406,29 +336,28 @@ mod tests {
 
     #[test]
     fn reconhece_pelo_conteudo_e_so_le() {
-        let (port, log) = ftp(&[
+        let ftp = ftp(&[
             ("/data/pldmgr/payloads/local/nexhen@local/nexHEN-PS5.elf", b"nex velho"),
             ("/data/pldmgr/payloads/local/nexhen@local/meta.json", b"{}"),
             ("/data/pldmgr/payloads/repo/kstuff-lite@1/kstuff.elf", b"kst6"),
             ("/data/pldmgr/payloads/repo/kstuff-ng-p2k/kstuff.elf", b"outro tamanho"),
         ]);
-        let mut console = console(port);
+        let mut console = console(ftp.port);
         for _ in 0..2 {
             let answer = console.read(HERE, &wanted()).unwrap();
             assert!(answer.open);
             assert_eq!(answer.stored["itsjokerzz/nexhen"], Stored::Version("v1.10".into()));
             assert_eq!(answer.stored["echostretch/kstuff-ng"], Stored::Unknown);
         }
-        let log = log.lock().unwrap();
         // Baixou uma vez só, e nunca o que não podia ser.
-        assert_eq!(log.iter().filter(|l| l.starts_with("RETR")).count(), 1);
-        assert!(log.iter().all(|l| ["USER", "PASS", "TYPE", "PASV", "CWD", "LIST", "RETR"].contains(&l.split(' ').next().unwrap())));
+        assert_eq!(ftp.count("RETR"), 1);
+        assert!(ftp.only_read());
     }
 
     #[test]
     fn vale_a_copia_mais_nova_e_o_que_falta_e_dito() {
-        let (port, _) = ftp(&[("/data/pldmgr/payloads/local/nexhen@local/a.elf", b"nex velho"), ("/data/nexHEN/latest.elf", b"nex novo!")]);
-        let answer = console(port).read(HERE, &wanted()).unwrap();
+        let ftp = ftp(&[("/data/pldmgr/payloads/local/nexhen@local/a.elf", b"nex velho"), ("/data/nexHEN/latest.elf", b"nex novo!")]);
+        let answer = console(ftp.port).read(HERE, &wanted()).unwrap();
         assert_eq!(answer.stored["itsjokerzz/nexhen"], Stored::Version("v1.50".into()));
         assert_eq!(answer.stored["echostretch/kstuff-ng"], Stored::Missing);
     }

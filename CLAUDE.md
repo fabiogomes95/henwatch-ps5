@@ -38,6 +38,9 @@ pacotes/aur/              PKGBUILD
 - Ler do console é opcional e vem desligado. O `ftp.rs` só tem comandos de leitura: não acrescentar outro. No Payload Manager, só `GET`.
 - Versão no console: pelo SHA-256 do arquivo contra o `digest` dos Releases, nunca pelo nome. Só nexHEN e kstuff-ng (`console.rs`); o ElNino é página da web.
 - A última leitura fica em `console.json`. Console desligado não apaga o que se sabia.
+- Saves (`saves.rs`): copia para o computador, não grava no console. Baixa duas vezes e só guarda se as duas leituras e a lista da pasta forem iguais; o FTP mostra a hora sem segundos, então confere de novo na visita seguinte.
+- As cópias ficam em `saves/`, com a lista em `saves.json`. O app só apaga cópia antiga que ele mesmo fez, e nunca porque o save sumiu do console.
+- Save é dado pessoal: nada de save, código de usuário ou IP do console no repositório.
 - Nunca dizer que o console está atualizado: guardado não é o mesmo que rodando.
 - Comparar commits por SHA, nunca por data. Um PR antigo aceito hoje traz commits com data velha.
 - Merge não conta como mudança. Release nova é a publicada depois da última vista, pela data: um rascunho antigo publicado hoje tem `id` menor. O `id` evita avisar duas vezes.
@@ -79,7 +82,9 @@ pacotes/aur/              PKGBUILD
 5. `Meu console` (firmware) e `Adicionar projeto`. **Feita.**
 6. Ler do console o firmware e as versões guardadas. **Feita.**
 7. Pacote para o AUR. **Feita.** A cada versão, depois do Release: copiar o `pacotes/aur/PKGBUILD`, gerar o `.SRCINFO` e enviar, com o ok do Fabio.
-8. Windows: instalador, bandeja e notificação de lá.
+8. Guardar os saves do PS5 no computador, só copiando. **Feita.**
+9. Devolver um save ao console, com confirmação. É a única gravação permitida, e só quando o Fabio aprovar o desenho.
+10. Windows: instalador, bandeja e notificação de lá.
 
 Android fica fora por enquanto. Se voltar, o caminho é uma tela em Kotlin sobre o mesmo núcleo.
 

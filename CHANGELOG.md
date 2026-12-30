@@ -4,6 +4,15 @@ O que mudou em cada versão, da mais nova para a mais antiga. A numeração segu
 
 ## [Não publicado]
 
+O app pode guardar no computador os saves do seu PS5, em várias versões. Continua só lendo do console.
+
+### Adicionado
+- `Guardar os saves neste computador`, nas configurações. Copia o que mudou a cada 15 minutos, ao abrir o app e em `Verificar agora`, com o PS5 ligado e o FTP aberto.
+- Ficam as 10 últimas cópias de cada jogo e a última de cada dia da semana. Um save estragado não apaga os bons, e o que você apagar no PS5 continua no computador.
+- Se o jogo gravar durante a cópia, ela é descartada e o app tenta de novo.
+
+Copiar ainda não é restaurar: o app não devolve o save ao console. O save é criptografado, então a cópia só deve servir no mesmo PS5 e no mesmo usuário. A volta foi testada à mão com um jogo de PS5, no firmware 14.42. Não testado com jogos de PS4, com o FTP do zftpd nem no Windows.
+
 ## [0.7.0] - 2026-12-29
 
 O app pode ler do seu PS5 o firmware e as versões guardadas. Só lê, e só se você ligar.

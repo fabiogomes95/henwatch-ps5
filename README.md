@@ -24,6 +24,7 @@ O pacote é compilado no seu computador, então a primeira instalação leva alg
 - **Separa o que importa:** firmware e correções aparecem em destaque. Se você informar o firmware do seu PS5, dá para avisar só do que afeta ele.
 - **Acompanha outros projetos:** em `Adicionar projeto`, cole `dono/projeto` ou o link do GitHub.
 - **Lê do PS5, se você quiser:** mostra o firmware e a versão guardada do nexHEN e do kstuff-ng.
+- **Guarda os seus saves, se você quiser:** copia do PS5 para o computador, em várias versões.
 
 Na primeira vez, o app só registra o ponto de partida: as novidades aparecem a partir daí.
 
@@ -41,9 +42,18 @@ Vem desligado. Para usar, abra a engrenagem e ligue `Ler do console`. O app proc
 
 Testado num PS5 com firmware 14.42 e o FTP do nexHEN.
 
+## Guardar os saves
+
+Com a leitura do console ligada, ligue também `Guardar os saves neste computador`. É para quando um save estraga, como num desligamento brusco.
+
+- **Copia o que mudou** a cada 15 minutos, com o PS5 ligado, desbloqueado e o FTP aberto.
+- **Guarda várias versões:** as 10 últimas de cada jogo e a última de cada dia da semana.
+- **Só copia.** Para devolver um save ao console, por enquanto, só à mão, por FTP e com o jogo fechado.
+- **A cópia é criptografada pelo PS5.** Só deve servir no mesmo console e no mesmo usuário: não conte com ela se restaurar ou trocar o PS5.
+
 ## Onde ficam os dados
 
-Em `~/.local/share/henwatch/`: o que você já viu (`estado.json`), as suas escolhas (`ajustes.json`) e a última leitura do PS5 (`console.json`). O app só fala com o GitHub e, se você ligar, com o seu console.
+Em `~/.local/share/henwatch/`: o que você já viu (`estado.json`), as suas escolhas (`ajustes.json`), a última leitura do PS5 (`console.json`) e as cópias dos saves (pasta `saves`). O app só fala com o GitHub e, se você ligar, com o seu console.
 
 ## Compilar e abrir
 
@@ -79,7 +89,7 @@ cargo run -p henwatch-core --example verificar -- --desde 34bfec132ba5f9b212c2be
 
 ## English
 
-PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. It runs in the system tray, checks hourly and notifies on updates. Optionally, it reads the firmware and the stored nexHEN and kstuff-ng versions from your PS5 over the local network, read-only. The interface is in Portuguese. On Arch, install `henwatch-ps5` from the AUR; there is no Windows installer yet.
+PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. It runs in the system tray, checks hourly and notifies on updates. Optionally, it reads the firmware and the stored nexHEN and kstuff-ng versions from your PS5 over the local network, read-only, and keeps versioned backups of your save files. The interface is in Portuguese. On Arch, install `henwatch-ps5` from the AUR; there is no Windows installer yet.
 
 ## Aviso
 

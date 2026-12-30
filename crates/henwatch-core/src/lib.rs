@@ -5,12 +5,15 @@
 mod check;
 mod console;
 mod error;
+#[cfg(test)]
+mod fake_ftp;
 mod firmware;
 mod ftp;
 mod github;
 mod kind;
 mod monitor;
 mod project;
+mod saves;
 mod settings;
 mod state;
 mod store;
@@ -24,5 +27,6 @@ pub use github::{GitHub, Http, Reply, Transport};
 pub use kind::Kind;
 pub use monitor::{Checked, Monitor};
 pub use project::{Project, Repo, Source, default_projects};
+pub use saves::{Copied, SavedGame, Saves};
 pub use settings::Settings;
 pub use state::{Entry, Mark, State};

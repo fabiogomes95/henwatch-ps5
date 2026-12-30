@@ -1,6 +1,9 @@
 //! O que aparece na tela, montado a partir do que o núcleo encontrou. Só texto e ordem;
 //! as regras ficam no `henwatch-core`.
-use crate::console::{ConsoleView, InConsole};
+use crate::{
+    console::{ConsoleView, InConsole},
+    saves::SavesView,
+};
 use henwatch_core::{Change, Firmware, Kind, Project, Report, Settings, Verdict};
 use serde::Serialize;
 
@@ -33,6 +36,7 @@ pub struct Screen {
     /// Tela em que a janela abre. Só os exemplos usam: `settings` ou `add`.
     pub page: &'static str,
     pub console: ConsoleView,
+    pub saves: SavesView,
     pub projects: Vec<Row>,
 }
 
@@ -184,6 +188,7 @@ pub fn screen(all: &[Known], settings: &Settings, checking: bool) -> Screen {
         add_error: None,
         page: "",
         console: ConsoleView::default(),
+        saves: SavesView::default(),
         projects,
     }
 }
