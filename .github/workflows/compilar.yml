@@ -23,8 +23,10 @@ jobs:
     steps:
       - name: Compilar com a receita da própria versão
         run: |
-          pacman -Syu --noconfirm --needed git rust qt6-base qt6-declarative qt6-svg
-          git clone --depth 1 --branch "$VERSAO" "https://github.com/$GITHUB_REPOSITORY.git" /tmp/codigo
+          pacman -Syu --noconfirm --needed git rust
+          git clone -q -c advice.detachedHead=false --depth 1 --branch "$VERSAO" "https://github.com/$GITHUB_REPOSITORY.git" /tmp/codigo
+          # Tudo o que a receita pede, sem repetir a lista aqui.
+          ( . /tmp/codigo/pacotes/aur/PKGBUILD; pacman -S --noconfirm --needed "${depends[@]}" "${makedepends[@]}" )
           # O makepkg não aceita rodar como root.
           useradd -m pacote
           install -d -o pacote /tmp/pacote saida
