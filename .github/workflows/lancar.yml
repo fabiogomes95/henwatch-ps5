@@ -35,3 +35,11 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "$title" --notes-file notas.md
           fi
+
+  compilar:
+    needs: publicar
+    permissions:
+      contents: write
+    uses: ./.github/workflows/compilar.yml
+    with:
+      versao: ${{ github.ref_name }}

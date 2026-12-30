@@ -1,0 +1,56 @@
+# Compila o pacote do Arch e anexa ao Release da versão. É dele que sai o henwatch-ps5-bin do AUR.
+# O lancar.yml chama a cada versão. À mão: gh workflow run compilar.yml -f versao=vX.Y.Z
+name: Compilar
+on:
+  workflow_call:
+    inputs:
+      versao: { type: string, required: true }
+  workflow_dispatch:
+    inputs:
+      versao: { type: string, required: true, description: 'Tag já publicada, como v0.8.0' }
+
+permissions:
+  contents: read
+
+env:
+  VERSAO: ${{ inputs.versao }}
+
+jobs:
+  pacote:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 45
+    steps:
+      - name: Compilar com a receita da própria versão
+        run: |
+          pacman -Syu --noconfirm --needed git rust qt6-base qt6-declarative qt6-svg
+          git clone --depth 1 --branch "$VERSAO" "https://github.com/$GITHUB_REPOSITORY.git" /tmp/codigo
+          # O makepkg não aceita rodar como root.
+          useradd -m pacote
+          install -d -o pacote /tmp/pacote saida
+          install -o pacote /tmp/codigo/pacotes/aur/PKGBUILD /tmp/pacote/
+          su pacote -c 'cd /tmp/pacote && makepkg --noconfirm'
+          # O pacote de depuração fica de fora.
+          cp /tmp/pacote/henwatch-ps5-[0-9]*.pkg.tar.zst saida/
+          pacman -U --noconfirm saida/*.pkg.tar.zst
+          ! ldd /usr/bin/henwatch | grep 'not found'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: pacote, path: saida/, if-no-files-found: error, retention-days: 7 }
+
+  anexar:
+    needs: pacote
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: pacote }
+      - name: Anexar ao Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        # Sem --clobber: trocar um arquivo já publicado quebraria quem confere a impressão digital.
+        run: |
+          sha256sum ./*.pkg.tar.zst
+          gh release upload "$VERSAO" ./*.pkg.tar.zst
