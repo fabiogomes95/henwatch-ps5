@@ -4,6 +4,21 @@ O que mudou em cada versão, da mais nova para a mais antiga. A numeração segu
 
 ## [Não publicado]
 
+## [0.10.0] - 2026-12-30
+
+O painel de cada projeto mostra o que mudou por último, mesmo quando não há novidade.
+
+### Adicionado
+- O painel mostra o título da última mudança e um histórico recente, mesmo quando o projeto está em dia. Clicar numa linha abre a mudança no GitHub.
+- O painel diz o que é acompanhado em cada projeto: versões ou commits.
+- O gráfico tem legenda, e o balão resume o dia quando houve mais de uma mudança.
+
+### Alterado
+- O que é novo aparece primeiro, separado do que você já viu. Cada mudança traz o tipo ao lado, no lugar da lista dividida por tipo.
+- O projeto aberto tem uma borda colorida na lista, e `Verificar agora` virou o botão principal.
+- `Marcar como visto` só aparece quando há novidade.
+- `Remover projeto` foi para o menu `⋯`, ao lado do nome, e agora pede confirmação.
+
 ## [0.9.0] - 2026-12-29
 
 O app volta a só avisar e ler: a cópia de saves saiu.
@@ -120,7 +135,8 @@ Primeira versão, só com o núcleo e em código-fonte. Ainda não há janela, p
 - Detecção de histórico reescrito pelo autor.
 - `cargo run --example verificar`, para testar no terminal. Ainda não testado contra o GitHub de verdade.
 
-[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.9.0...HEAD
+[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.6.0...v0.7.0

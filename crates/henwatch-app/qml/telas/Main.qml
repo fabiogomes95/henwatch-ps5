@@ -231,7 +231,7 @@ Window {
                 background: Rectangle {
                     color: "transparent"
                     radius: Theme.radius
-                    border { width: version.visualFocus ? 2 : 0; color: Theme.accent }
+                    border { width: version.visualFocus ? 2 : 0; color: Theme.strong }
                 }
             }
         }

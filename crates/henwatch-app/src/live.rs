@@ -368,6 +368,7 @@ mod tests {
 
     fn checked(project: Project, title: &str) -> Checked {
         let change = Change {
+            label: String::new(),
             id: "1".into(),
             kind: Kind::of_title(title),
             title: title.into(),
@@ -411,7 +412,7 @@ mod tests {
         let screen = live.screen();
         assert_eq!(screen.projects.len(), 2);
         for row in &screen.projects {
-            assert_eq!(row.groups[0].items[0].title, row.name);
+            assert_eq!(row.history[0].title, row.name);
         }
         assert_eq!(screen.notification.unwrap().body, "nexHEN: 1 novidade; kstuff-ng: 1 novidade");
         assert_eq!(Settings::load(&live.settings_path).unwrap().projects.len(), 2);
@@ -442,7 +443,7 @@ mod tests {
         live.finish_add(Ok(checked(Project { name: "GoldHEN".into(), repo, source: Source::Releases }, "fix")));
         let screen = live.screen();
         assert_eq!((screen.adding, screen.add_error), (false, None));
-        assert!(screen.projects[3].added && !screen.projects[0].added);
+        assert!(screen.projects[3].repo != screen.projects[0].repo);
         assert_eq!(Settings::load(&live.settings_path).unwrap().projects[3].name, "GoldHEN");
     }
 

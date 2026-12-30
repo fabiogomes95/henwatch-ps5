@@ -6,5 +6,5 @@ Rectangle {
     anchors { fill: parent; margins: -4 }
     color: "transparent"
     radius: Theme.radius + 3
-    border { width: 2; color: Theme.accent }
+    border { width: 2; color: Theme.strong }
 }

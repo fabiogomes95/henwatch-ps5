@@ -1,11 +1,13 @@
 //! O que aparece na tela, montado a partir do que o núcleo encontrou. Só texto e ordem;
 //! as regras ficam no `henwatch-core`.
 use crate::console::{ConsoleView, InConsole};
-use henwatch_core::{Change, Firmware, Kind, Project, Report, Settings, Verdict};
+use henwatch_core::{Change, Firmware, Kind, Project, Report, Settings, Source, Verdict};
 use serde::Serialize;
 
 /// Quantos traços cabem na linha da maré.
 const TIDE: usize = 40;
+/// Quantas mudanças já vistas aparecem no histórico.
+const SEEN: usize = 8;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -58,8 +60,10 @@ pub enum State {
 pub struct Row {
     pub name: String,
     pub repo: String,
-    /// Entrou pela pessoa, e não com o app.
-    pub added: bool,
+    /// O que o app acompanha nele.
+    pub mode: &'static str,
+    /// O resumo da mudança mais nova.
+    pub latest: Option<String>,
     pub state: State,
     pub state_text: &'static str,
     /// Versão ou intervalo de commits, em largura fixa.
@@ -75,7 +79,8 @@ pub struct Row {
     pub console: Option<InConsole>,
     pub tide: Vec<Tick>,
     pub fresh: usize,
-    pub groups: Vec<Group>,
+    /// Da mais nova à mais antiga: tudo o que é novo e um pouco do que já foi visto.
+    pub history: Vec<Item>,
     pub binaries: String,
     pub link: String,
     pub link_text: String,
@@ -96,16 +101,19 @@ pub struct Tick {
 }
 
 #[derive(Debug, Serialize)]
-pub struct Group {
-    pub name: &'static str,
-    pub items: Vec<Item>,
-}
-
-#[derive(Debug, Serialize)]
 pub struct Item {
+    /// Commit curto ou versão.
+    pub label: String,
     pub title: String,
+    /// As notas inteiras, só no que é novo.
     pub notes: String,
+    pub kind: &'static str,
+    /// Firmware ou correção.
+    pub above: bool,
+    pub fresh: bool,
     pub prerelease: bool,
+    pub date: String,
+    pub link: String,
 }
 
 /// O que se sabe de um projeto no momento.
@@ -218,7 +226,11 @@ fn row(known: &Known, checking: bool) -> Row {
     Row {
         name: known.project.name.clone(),
         repo: known.project.repo.to_string(),
-        added: !known.project.is_default(),
+        mode: match known.project.source {
+            Source::Commits => "commits · ramo principal",
+            Source::Releases => "releases",
+        },
+        latest: changes.last().or(known.past.last()).map(summary).filter(|s| !s.is_empty()),
         state,
         state_text,
         range: range(&known.current, report),
@@ -236,7 +248,7 @@ fn row(known: &Known, checking: bool) -> Row {
         console: None,
         tide: tide(&known.past, changes),
         fresh: changes.len(),
-        groups: groups(changes),
+        history: history(&known.past, changes),
         binaries: report.map(|r| r.binaries.join(", ")).unwrap_or_default(),
         link,
         link_text: match changes.len() {
@@ -259,15 +271,8 @@ fn tide(past: &[Change], fresh: &[Change]) -> Vec<Tick> {
     let all = past.iter().map(|c| (c, false)).chain(fresh.iter().map(|c| (c, true)));
     all.skip((past.len() + fresh.len()).saturating_sub(TIDE))
         .map(|(c, fresh)| Tick {
-            kind: match c.kind {
-                Kind::Firmware => "Firmware",
-                Kind::Fix => "Correção",
-                Kind::Feature => "Novidade",
-                Kind::Performance => "Desempenho",
-                Kind::Other => "Outra mudança",
-                Kind::Docs => "Documentação",
-            },
-            above: matches!(c.kind, Kind::Firmware | Kind::Fix),
+            kind: kind_name(c.kind),
+            above: is_worth(c.kind),
             docs: c.kind == Kind::Docs,
             fresh,
             title: c.title.clone(),
@@ -276,27 +281,55 @@ fn tide(past: &[Change], fresh: &[Change]) -> Vec<Tick> {
         .collect()
 }
 
-/// As mudanças por tipo, do mais importante ao menos. Documentação só entra na contagem.
-fn groups(changes: &[Change]) -> Vec<Group> {
-    [
-        (Kind::Firmware, "Firmware"),
-        (Kind::Fix, "Correções"),
-        (Kind::Feature, "Novidades"),
-        (Kind::Performance, "Desempenho"),
-        (Kind::Other, "Outras mudanças"),
-    ]
-    .into_iter()
-    .filter_map(|(kind, name)| {
-        // A mais nova primeiro.
-        let items: Vec<Item> = changes
-            .iter()
-            .rev()
-            .filter(|c| c.kind == kind)
-            .map(|c| Item { title: c.title.clone(), notes: c.notes.clone(), prerelease: c.prerelease })
-            .collect();
-        (!items.is_empty()).then_some(Group { name, items })
-    })
-    .collect()
+fn kind_name(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Firmware => "Firmware",
+        Kind::Fix => "Correção",
+        Kind::Feature => "Novidade",
+        Kind::Performance => "Desempenho",
+        Kind::Other => "Outra mudança",
+        Kind::Docs => "Documentação",
+    }
+}
+
+fn is_worth(kind: Kind) -> bool {
+    matches!(kind, Kind::Firmware | Kind::Fix)
+}
+
+fn history(past: &[Change], fresh: &[Change]) -> Vec<Item> {
+    let new = fresh.iter().rev().take(TIDE).map(|c| (c, true));
+    new.chain(past.iter().rev().take(SEEN).map(|c| (c, false)))
+        .map(|(c, fresh)| Item {
+            label: c.label.clone(),
+            // As notas de uma versão nova já vêm inteiras embaixo: não repete a primeira linha.
+            title: if fresh && !c.notes.is_empty() { own_title(c).into() } else { summary(c) },
+            notes: if fresh { c.notes.clone() } else { String::new() },
+            kind: kind_name(c.kind),
+            above: is_worth(c.kind),
+            fresh,
+            prerelease: c.prerelease,
+            date: c.date.clone(),
+            link: c.link.clone(),
+        })
+        .collect()
+}
+
+/// O título sem o número da versão, que já aparece ao lado. Vazio se não sobra nada.
+fn own_title(c: &Change) -> &str {
+    let rest = c.title.strip_prefix(&c.label).unwrap_or(&c.title);
+    if rest.len() == c.title.len() { rest } else { rest.trim_start_matches([':', '-', '–', '—', ' ']) }
+}
+
+/// Uma linha sobre a mudança: o título ou, se ele é só o número da versão, o começo das notas.
+fn summary(c: &Change) -> String {
+    let title = own_title(c);
+    if !title.is_empty() {
+        return title.into();
+    }
+    // Título de seção ("## What's Changed") não diz nada: procura a primeira linha de texto.
+    let lines = || c.notes.lines().map(str::trim).filter(|l| !l.is_empty());
+    let line = lines().find(|l| !l.starts_with('#')).or_else(|| lines().next()).unwrap_or_default();
+    line.trim_start_matches(['#', '*', '-', '>', ' ']).replace(['`', '*'], "")
 }
 
 #[cfg(test)]
@@ -307,6 +340,7 @@ mod tests {
     fn change(n: usize, kind: Kind) -> Change {
         Change {
             id: format!("{n:040}"),
+            label: format!("{n:07}"),
             kind,
             title: format!("mudança {n}"),
             notes: String::new(),
@@ -361,16 +395,43 @@ mod tests {
         let screen = screen(&[known], &Settings::default(), false);
         let row = &screen.projects[0];
         assert_eq!(row.state, State::Failed);
-        assert_eq!(row.groups[0].name, "Correções");
+        assert_eq!((row.history[0].kind, row.history[0].fresh), ("Correção", true));
         assert_eq!(screen.news, 1);
     }
 
     #[test]
-    fn documentacao_nao_vira_grupo() {
+    fn so_documentacao_continua_em_dia() {
         let row = row(&known(0, &[Kind::Docs]), false);
         assert_eq!(row.state, State::UpToDate);
-        assert!(row.groups.is_empty());
-        assert_eq!(row.fresh, 1);
+        assert_eq!((row.fresh, row.history[0].kind), (1, "Documentação"));
+    }
+
+    #[test]
+    fn o_historico_separa_o_novo_do_ja_visto() {
+        let news = row(&known(20, &[Kind::Fix, Kind::Other]), false);
+        assert_eq!(news.latest.as_deref(), Some("mudança 21"));
+        assert_eq!(news.history.len(), 2 + SEEN);
+        assert_eq!(news.history.iter().take_while(|i| i.fresh).count(), 2);
+        assert_eq!((news.history[1].title.as_str(), news.history[2].title.as_str()), ("mudança 20", "mudança 19"));
+        let calm = row(&known(3, &[]), false);
+        assert_eq!((calm.latest.as_deref(), calm.history.len(), calm.mode), (Some("mudança 2"), 3, "commits · ramo principal"));
+        assert!(calm.history.iter().all(|i| !i.fresh));
+    }
+
+    #[test]
+    fn versao_sem_titulo_usa_as_notas() {
+        let mut one = change(1, Kind::Fix);
+        one.label = "v1.50".into();
+        for (title, notes, says) in [
+            ("v1.50", "## What's Changed\n\n* Fix `boot` on 14.42\n* x", "Fix boot on 14.42"),
+            ("v1.50: Boot fix", "x", "Boot fix"),
+            ("nexHEN v1.50", "x", "nexHEN v1.50"),
+            ("v1.50", "# Fixes", "Fixes"),
+            ("v1.50", "", ""),
+        ] {
+            (one.title, one.notes) = (title.into(), notes.into());
+            assert_eq!(summary(&one), says, "{title}");
+        }
     }
 
     #[test]
@@ -430,6 +491,6 @@ mod tests {
         let row = &view.projects[0];
         assert_eq!((row.state, row.fresh, row.quiet), (State::UpToDate, 0, None));
         assert_eq!(row.hidden.as_deref(), Some("1 mudança de firmware escondida: não cita o 9.00."));
-        assert_eq!((view.projects[1].fresh, view.projects[1].groups[0].name), (1, "Correções"));
+        assert_eq!((view.projects[1].fresh, view.projects[1].history[0].kind), (1, "Correção"));
     }
 }

@@ -2,7 +2,6 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
-import QtQuick.Window
 import io.github.fabiogomes95.henwatch
 
 Rectangle {
@@ -32,47 +31,9 @@ Rectangle {
 
     color: Theme.bg
 
-    Flickable {
-        id: scroll
-
-        // Pelo teclado, o controle em foco pode estar fora da vista.
-        readonly property Item focused: Window.activeFocusItem
-        onFocusedChanged: {
-            let owner = focused;
-            while (owner && owner !== column)
-                owner = owner.parent;
-            if (owner)
-                reveal(focused);
-        }
-
-        property Item target: null
-        function reveal(item) {
-            target = item;
-            settle.restart();
-        }
-
-        // Um aviso que aparece muda a altura do que está em volta: espera a tela se arrumar.
-        Timer {
-            id: settle
-            interval: 50
-            onTriggered: {
-                if (!scroll.target)
-                    return;
-                const top = scroll.target.mapToItem(scroll.contentItem, 0, 0).y;
-                const end = top + scroll.target.height;
-                const room = 24;
-                if (top - room < scroll.contentY)
-                    scroll.contentY = Math.max(0, top - room);
-                else if (end + room > scroll.contentY + scroll.height)
-                    scroll.contentY = Math.min(scroll.contentHeight - scroll.height, end + room - scroll.height);
-                scroll.target = null;
-            }
-        }
-
+    FocusFlickable {
         anchors.fill: parent
         contentHeight: column.implicitHeight + 48
-        boundsBehavior: Flickable.StopAtBounds
-        clip: true
         T.ScrollBar.vertical: ThinScrollBar {}
 
         ColumnLayout {

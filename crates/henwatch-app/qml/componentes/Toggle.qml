@@ -15,8 +15,8 @@ T.Switch {
         implicitHeight: 22
         y: (toggle.height - height) / 2
         radius: height / 2
-        color: toggle.checked ? Theme.accent : "transparent"
-        border.color: toggle.checked ? Theme.accent : toggle.enabled ? Theme.lineStrong : Theme.line
+        color: toggle.checked ? Theme.strong : "transparent"
+        border.color: toggle.checked ? Theme.strong : toggle.enabled ? Theme.lineStrong : Theme.line
 
         Rectangle {
             x: toggle.checked ? parent.width - width - 3 : 3

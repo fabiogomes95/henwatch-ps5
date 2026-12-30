@@ -1,5 +1,5 @@
 //! Dados de exemplo, para conferir as telas sem depender do GitHub. O histórico do ElNino é real, de
-//! 22 a 27 de dezembro de 2026; as versões do nexHEN e do kstuff-ng não têm data nem notas.
+//! 22 a 27 de dezembro de 2026; as versões do nexHEN e do kstuff-ng são inventadas.
 //!
 //! `henwatch --exemplo normal|vazio|falha|longo|dia|ajustes|adicionar|console|mudancas`
 use crate::{
@@ -206,18 +206,31 @@ fn quiet(project: Project, version: &str) -> Known {
         // O bastante para o exemplo do console saber o que veio antes.
         assets: ["v1.05", version].map(|v| Asset { version: v.into(), prerelease: false, size: 0, sha256: String::new() }).into(),
     };
-    Known { project, report: Some(report), failure: None, past: vec![], current: version.into() }
+    // Inventadas, só para a tela ter o que mostrar.
+    let notes = ["- Exemplo: suporte a mais um firmware", "- Exemplo: corrige um travamento ao iniciar", "- Exemplo: melhora o menu"];
+    let past = (1..).zip(notes).map(|(n, notes)| Change {
+        id: n.to_string(),
+        label: if n == 3 { version.into() } else { format!("v0.{n}0") },
+        kind: [Kind::Firmware, Kind::Fix, Kind::Other][n - 1],
+        title: if n == 3 { version.into() } else { format!("v0.{n}0") },
+        notes: notes.into(),
+        prerelease: false,
+        date: format!("2026-12-{}T12:00:00Z", 10 + n * 5),
+        link: format!("{}/releases", project.repo.page()),
+    });
+    Known { past: past.collect(), project, report: Some(report), failure: None, current: version.into() }
 }
 
 fn change(line: Line) -> Change {
     Change {
         kind: Kind::of_title(&line.title),
+        label: line.id.chars().take(7).collect(),
+        link: format!("https://github.com/BreadJS/elnino/commit/{}", line.id),
         id: line.id,
         title: line.title,
         notes: String::new(),
         prerelease: false,
         date: line.date,
-        link: String::new(),
     }
 }
 
@@ -253,7 +266,7 @@ mod tests {
     fn adicionar_e_remover_mexem_na_lista() {
         let mut sample = Sample::new("adicionar");
         let screen = sample.screen();
-        assert_eq!((screen.page, screen.projects.len(), screen.projects[3].added), ("add", 4, true));
+        assert_eq!((screen.page, screen.projects.len(), screen.projects[3].mode), ("add", 4, "releases"));
         sample.remove(&"SiSTR0/GoldHEN".parse().unwrap());
         assert_eq!(sample.screen().projects.len(), 3);
         assert!(sample.start_add("breadjs/elnino").is_none());

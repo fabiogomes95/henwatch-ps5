@@ -89,13 +89,6 @@ pub struct Project {
     pub source: Source,
 }
 
-impl Project {
-    /// Já vem com o app, em vez de ter sido adicionado pela pessoa.
-    pub fn is_default(&self) -> bool {
-        default_projects().iter().any(|p| p.repo.key() == self.repo.key())
-    }
-}
-
 /// A lista de quem abre o app pela primeira vez.
 pub fn default_projects() -> Vec<Project> {
     [

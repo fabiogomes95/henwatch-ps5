@@ -14,7 +14,7 @@ T.TextField {
     rightPadding: 10
     verticalAlignment: TextInput.AlignVCenter
     color: Theme.text
-    selectionColor: Theme.accent
+    selectionColor: Theme.strong
     selectedTextColor: Theme.accentText
     selectByMouse: true
     maximumLength: 300
@@ -23,7 +23,7 @@ T.TextField {
     background: Rectangle {
         radius: Theme.radius
         color: Theme.bg
-        border { width: field.activeFocus ? 2 : 1; color: field.activeFocus ? Theme.accent : Theme.lineStrong }
+        border { width: field.activeFocus ? 2 : 1; color: field.activeFocus ? Theme.strong : Theme.lineStrong }
         PlainText {
             anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
             visible: field.text === ""

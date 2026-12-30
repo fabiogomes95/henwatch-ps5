@@ -106,7 +106,6 @@ Rectangle {
             ActionButton {
                 id: submit
                 Layout.fillWidth: true
-                primary: true
                 text: footer.adding ? "Procurando" : "Adicionar"
                 enabled: field.text.trim() !== "" && !footer.adding && !footer.screen.checking
                 onClicked: footer.send()

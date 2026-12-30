@@ -5,7 +5,7 @@ import io.github.fabiogomes95.henwatch
 Canvas {
     id: icon
 
-    // gear, plus ou down.
+    // gear, plus, down ou more.
     property string kind: "plus"
     property color ink: Theme.text
 
@@ -36,6 +36,14 @@ Canvas {
             pen.moveTo(4.5, 6.5);
             pen.lineTo(8, 10);
             pen.lineTo(11.5, 6.5);
+        } else if (kind === "more") {
+            pen.fillStyle = ink;
+            for (const x of [3, 8, 13]) {
+                pen.moveTo(x + 1.3, 8);
+                pen.arc(x, 8, 1.3, 0, 2 * Math.PI);
+            }
+            pen.fill();
+            return;
         } else {
             pen.moveTo(8, 3);
             pen.lineTo(8, 13);

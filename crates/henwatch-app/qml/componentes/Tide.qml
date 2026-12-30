@@ -22,6 +22,17 @@ FocusScope {
         return new Date(iso).toLocaleDateString(Qt.locale("pt_BR"), "d 'de' MMMM");
     }
 
+    // "Nesse dia: 5 mudanças, 2 de firmware ou correção". Vazio se foi a única do dia.
+    function around(index) {
+        const that = day(ticks[index].date);
+        // O primeiro dia pode ter mudanças que não couberam no gráfico.
+        if (ticks.length >= 40 && that === day(ticks[0].date))
+            return "";
+        const same = ticks.filter((tick) => day(tick.date) === that);
+        const worth = same.filter((tick) => tick.above).length;
+        return same.length < 2 ? "" : "Nesse dia: " + same.length + " mudanças" + (worth > 0 ? ", " + worth + " de firmware ou correção" : "");
+    }
+
     implicitHeight: 44
     activeFocusOnTab: true
     onTicksChanged: pointed = -1
@@ -52,7 +63,7 @@ FocusScope {
             height: size
             x: Math.round(tide.place(index) - width / 2)
             y: tick.above ? 21 - size : 22
-            color: tick.fresh || tide.pointed === index ? Theme.accent : Theme.lineStrong
+            color: tick.fresh || tide.pointed === index ? Theme.strong : Theme.lineStrong
         }
     }
 
@@ -76,7 +87,7 @@ FocusScope {
         visible: tide.activeFocus
         color: "transparent"
         radius: Theme.radius
-        border { width: 2; color: Theme.accent }
+        border { width: 2; color: Theme.strong }
     }
 
     HoverHandler {
@@ -100,7 +111,7 @@ FocusScope {
         // Fica abaixo da linha e nunca sai do painel.
         x: Math.max(0, Math.min(tide.width - width, tide.pointed < 0 ? 0 : tide.place(tide.pointed) - width / 2))
         y: tide.height + 4
-        width: Math.min(tide.width, Math.max(title.implicitWidth, date.implicitWidth) + 20)
+        width: Math.min(tide.width, Math.max(title.implicitWidth, date.implicitWidth, others.implicitWidth) + 20)
         height: words.implicitHeight + 16
         padding: 0
 
@@ -117,6 +128,14 @@ FocusScope {
                     id: date
                     width: parent.width
                     text: tip.tick ? tip.tick.kind + " · " + tide.day(tip.tick.date) : ""
+                    color: Theme.textMuted
+                    font.pointSize: Theme.sizeSmall
+                }
+                PlainText {
+                    id: others
+                    width: parent.width
+                    visible: text !== ""
+                    text: tip.tick ? tide.around(tide.pointed) : ""
                     color: Theme.textMuted
                     font.pointSize: Theme.sizeSmall
                 }

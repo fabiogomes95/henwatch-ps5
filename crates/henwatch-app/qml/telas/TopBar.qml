@@ -40,6 +40,13 @@ Rectangle {
                 wrapMode: Text.NoWrap
             }
         }
+        // Antes da engrenagem: assim, ao sumir, não tira os outros do lugar.
+        ActionButton {
+            text: "Marcar como visto"
+            visible: bar.page === "" && bar.screen.news > 0
+            enabled: !bar.screen.checking && !bar.screen.adding
+            onClicked: bar.seenRequested()
+        }
         T.Button {
             id: gear
             implicitWidth: Theme.control
@@ -58,7 +65,7 @@ Rectangle {
             background: Rectangle {
                 radius: Theme.radius
                 color: bar.settings || gear.hovered ? Theme.raised : "transparent"
-                border { width: bar.settings ? 1 : 0; color: Theme.accent }
+                border { width: bar.settings ? 1 : 0; color: Theme.strong }
                 FocusRing {
                     visible: gear.visualFocus
                 }
@@ -66,15 +73,9 @@ Rectangle {
         }
         ActionButton {
             text: "Verificar agora"
+            primary: true
             enabled: !bar.screen.checking && !bar.screen.adding && bar.screen.projects.length > 0
             onClicked: bar.checkRequested()
-        }
-        ActionButton {
-            text: "Marcar como visto"
-            primary: true
-            visible: bar.page === ""
-            enabled: bar.screen.news > 0 && !bar.screen.checking && !bar.screen.adding
-            onClicked: bar.seenRequested()
         }
     }
 

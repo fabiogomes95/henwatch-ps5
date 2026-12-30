@@ -57,6 +57,14 @@ Rectangle {
             Accessible.name: project.name + ", " + project.stateText
             Accessible.selected: selected
 
+            // O acento diz qual projeto está aberto ao lado.
+            Rectangle {
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom; bottomMargin: 1 }
+                visible: row.selected && !panel.detached
+                width: 3
+                color: Theme.accent
+            }
+
             Column {
                 id: words
                 anchors { left: parent.left; right: icon.left; leftMargin: 16; rightMargin: 10; verticalCenter: parent.verticalCenter }
@@ -93,7 +101,7 @@ Rectangle {
                 visible: row.selected && list.activeFocus && panel.keyboard
                 color: "transparent"
                 radius: Theme.radius
-                border { width: 2; color: Theme.accent }
+                border { width: 2; color: Theme.strong }
             }
             HoverHandler {
                 id: hover

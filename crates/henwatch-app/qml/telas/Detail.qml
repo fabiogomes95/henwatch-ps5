@@ -1,3 +1,4 @@
+// O painel de um projeto: o que mudou por último, o gráfico e o histórico.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
@@ -14,14 +15,19 @@ Rectangle {
         return new Date(iso).toLocaleDateString(Qt.locale("pt_BR"), "d 'de' MMMM");
     }
 
+    readonly property string repo: project.repo
+    property bool removing: false
+    onRepoChanged: {
+        removing = false;
+        page.contentY = 0;
+    }
+
     color: Theme.bg
 
-    Flickable {
+    FocusFlickable {
         id: page
-        anchors { top: parent.top; left: parent.left; right: parent.right; bottom: footer.top }
+        anchors.fill: parent
         contentHeight: column.implicitHeight + 40
-        boundsBehavior: Flickable.StopAtBounds
-        clip: true
         T.ScrollBar.vertical: ThinScrollBar {}
 
         ColumnLayout {
@@ -34,10 +40,27 @@ Rectangle {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                PlainText {
+                RowLayout {
                     Layout.fillWidth: true
-                    text: panel.project.name
-                    font { pointSize: Theme.sizeTitle; weight: Font.DemiBold }
+                    spacing: 4
+                    PlainText {
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: Math.ceil(implicitWidth) + 1
+                        text: panel.project.name
+                        font { pointSize: Theme.sizeTitle; weight: Font.DemiBold }
+                        Accessible.role: Accessible.Heading
+                    }
+                    MoreMenu {
+                        id: more
+                        name: panel.project.name
+                        onRemoveRequested: {
+                            panel.removing = true;
+                            keep.forceActiveFocus(Qt.TabFocusReason);
+                        }
+                    }
+                    Item {
+                        Layout.fillWidth: true
+                    }
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -56,6 +79,12 @@ Rectangle {
                         text: visible ? panel.day(panel.project.date) : ""
                         color: Theme.textMuted
                         font.pointSize: Theme.sizeSmall
+                        wrapMode: Text.NoWrap
+                    }
+                    PlainText {
+                        text: "· " + panel.project.mode
+                        color: Theme.textMuted
+                        font { family: Theme.mono; pointSize: Theme.sizeSmall }
                         wrapMode: Text.NoWrap
                     }
                     Item {
@@ -80,6 +109,70 @@ Rectangle {
                         color: stored.old ? Theme.warning : Theme.textMuted
                         font.pointSize: Theme.sizeSmall
                     }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                visible: panel.removing
+                implicitHeight: question.implicitHeight + 24
+                radius: Theme.radius
+                color: Theme.surface
+                border.color: Theme.line
+                ColumnLayout {
+                    id: question
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                    spacing: 4
+                    Keys.onEscapePressed: keep.clicked()
+                    PlainText {
+                        Layout.fillWidth: true
+                        text: "Remover " + panel.project.name + " da lista?"
+                        font.weight: Font.DemiBold
+                    }
+                    PlainText {
+                        Layout.fillWidth: true
+                        text: "O app deixa de avisar sobre ele. Para trazer de volta, adicione " + panel.project.repo + "."
+                        color: Theme.textMuted
+                    }
+                    Flow {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 8
+                        spacing: 8
+                        ActionButton {
+                            id: keep
+                            text: "Cancelar"
+                            onClicked: {
+                                panel.removing = false;
+                                more.forceActiveFocus(Qt.OtherFocusReason);
+                            }
+                        }
+                        ActionButton {
+                            text: "Remover projeto"
+                            danger: true
+                            onClicked: {
+                                panel.removing = false;
+                                panel.removeRequested();
+                            }
+                        }
+                    }
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: panel.project.latest !== null
+                spacing: 2
+                PlainText {
+                    text: panel.project.mode === "releases" ? "Última versão" : "Último commit"
+                    color: Theme.textMuted
+                    font.pointSize: Theme.sizeSmall
+                }
+                PlainText {
+                    Layout.fillWidth: true
+                    text: panel.project.latest ?? ""
+                    font.weight: Font.DemiBold
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
                 }
             }
 
@@ -126,6 +219,12 @@ Rectangle {
                         font { pointSize: Theme.sizeSmall; weight: Font.DemiBold }
                     }
                 }
+                PlainText {
+                    Layout.fillWidth: true
+                    text: "Traço para cima: firmware ou correção. Para baixo: outras mudanças."
+                    color: Theme.textMuted
+                    font.pointSize: Theme.sizeSmall
+                }
             }
 
             PlainText {
@@ -141,38 +240,59 @@ Rectangle {
                 color: Theme.textMuted
             }
 
-            Repeater {
-                model: panel.project.groups.length
-                ColumnLayout {
-                    id: group
-                    required property int index
-                    readonly property var content: panel.project.groups[index]
-                    Layout.fillWidth: true
-                    spacing: 4
-                    PlainText {
+            ColumnLayout {
+                id: history
+                readonly property var items: panel.project.history
+                readonly property int fresh: items.filter((item) => item.fresh).length
+                Layout.fillWidth: true
+                visible: items.length > 0
+                spacing: 0
+
+                TextMetrics {
+                    id: longest
+                    font { family: Theme.mono; pointSize: Theme.sizeSmall }
+                    // Em largura fixa, o texto com mais letras é o mais largo.
+                    text: history.items.reduce((most, item) => item.label.length > most.length ? item.label : most, "")
+                }
+                Repeater {
+                    model: history.items.length
+                    ColumnLayout {
+                        id: entry
+                        required property int index
+                        // A lista pode encolher antes de esta linha sair.
+                        readonly property var change: history.items[index] ?? { label: "", title: "", notes: "", kind: "", date: "", link: "" }
+                        readonly property bool firstSeen: index === history.fresh
                         Layout.fillWidth: true
-                        text: group.content.name
-                        font.weight: Font.DemiBold
-                        Accessible.role: Accessible.Heading
-                    }
-                    Repeater {
-                        model: group.content.items.length
-                        ColumnLayout {
-                            id: item
-                            required property int index
-                            readonly property var content: group.content.items[index]
+                        spacing: 0
+
+                        Rectangle {
                             Layout.fillWidth: true
-                            spacing: 2
-                            PlainText {
-                                Layout.fillWidth: true
-                                text: item.content.title + (item.content.prerelease ? " (pré-lançamento)" : "")
-                            }
-                            PlainText {
-                                Layout.fillWidth: true
-                                visible: text !== ""
-                                text: item.content.notes
-                                color: Theme.textMuted
-                            }
+                            Layout.topMargin: 10
+                            Layout.bottomMargin: 12
+                            visible: entry.firstSeen && history.fresh > 0
+                            implicitHeight: 1
+                            color: Theme.line
+                        }
+                        PlainText {
+                            Layout.fillWidth: true
+                            Layout.bottomMargin: 4
+                            visible: entry.index === 0 || entry.firstSeen
+                            text: entry.index < history.fresh ? "Novo desde a última visita" : "Histórico recente"
+                            color: entry.index < history.fresh ? Theme.text : Theme.textMuted
+                            font.weight: Font.DemiBold
+                            Accessible.role: Accessible.Heading
+                        }
+                        HistoryRow {
+                            Layout.fillWidth: true
+                            change: entry.change
+                            labelWidth: Math.min(Math.ceil(longest.advanceWidth) + 1, 120)
+                        }
+                        PlainText {
+                            Layout.fillWidth: true
+                            Layout.bottomMargin: 8
+                            visible: text !== ""
+                            text: entry.change.notes
+                            color: Theme.textMuted
                         }
                     }
                 }
@@ -190,34 +310,6 @@ Rectangle {
                 // O núcleo já monta o endereço; esta é a última conferência antes de abrir o navegador.
                 onClicked: if (panel.project.link.startsWith("https://github.com/")) Qt.openUrlExternally(panel.project.link)
             }
-        }
-    }
-
-    Item {
-        id: footer
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: 20 }
-        height: remove.implicitHeight + 28
-        Rectangle {
-            width: parent.width
-            height: 1
-            color: Theme.line
-        }
-        PlainText {
-            anchors { left: parent.left; right: remove.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
-            visible: panel.project.added
-            text: "Projeto adicionado por você"
-            color: Theme.textMuted
-            font.pointSize: Theme.sizeSmall
-            elide: Text.ElideRight
-            wrapMode: Text.NoWrap
-        }
-        ActionButton {
-            id: remove
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            danger: true
-            text: "Remover projeto"
-            Accessible.description: panel.project.name
-            onClicked: panel.removeRequested()
         }
     }
 }

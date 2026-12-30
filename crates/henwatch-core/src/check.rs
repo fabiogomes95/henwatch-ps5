@@ -9,6 +9,8 @@ use crate::{
 pub struct Change {
     /// SHA do commit ou `id` da versão.
     pub id: String,
+    /// Como aparece na tela: `c8f63be` ou `v1.50`.
+    pub label: String,
     pub kind: Kind,
     /// Como o autor escreveu. Texto puro: a interface não interpreta.
     pub title: String,
@@ -197,6 +199,7 @@ fn from_commit(repo: &Repo, c: Commit) -> Option<Change> {
         prerelease: false,
         date: c.commit.committer.and_then(|s| s.date).unwrap_or_default(),
         link: format!("{}/commit/{}", repo.page(), c.sha),
+        label: c.sha.chars().take(7).collect(),
         id: c.sha,
     })
 }
@@ -210,6 +213,7 @@ fn from_release(repo: &Repo, date: String, r: Release) -> Change {
     let ours = r.html_url.to_lowercase().starts_with(&format!("{}/", page.to_lowercase()));
     Change {
         id: r.id.to_string(),
+        label: tag.clone(),
         kind: Kind::of_release(&name, &notes),
         title: if name.is_empty() || name == tag {
             tag

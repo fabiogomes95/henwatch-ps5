@@ -16,7 +16,9 @@ QtObject {
     readonly property color lineStrong: dark ? "#757873" : "#70746e"
     readonly property color text: dark ? "#e9eae6" : "#1b1d1a"
     readonly property color textMuted: dark ? "#a7aaa4" : "#515550"
-    readonly property color accent: dark ? "#e6e6df" : "#262825"
+    // Só na linha selecionada e no botão principal. O neutro forte fica com foco, chave ligada e traço novo.
+    readonly property color accent: dark ? "#8fa8bd" : "#3f5b73"
+    readonly property color strong: dark ? "#e6e6df" : "#262825"
     readonly property color accentText: dark ? "#181917" : "#f6f7f5"
     readonly property color ok: dark ? "#93c9a1" : "#2c6e40"
     readonly property color warning: dark ? "#eeb366" : "#875000"
