@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import QtQuick.Window
 import io.github.fabiogomes95.henwatch
 
@@ -10,7 +11,8 @@ Window {
     readonly property bool empty: view.projects.length === 0
     // Algum arquivo do app não abriu: não há lista nem configurações para mostrar.
     readonly property bool broken: empty && view.problem !== null
-    property bool settings: false
+    // Vazio é a lista de projetos; os outros são "settings" e "changes".
+    property string page: ""
     // Mostra o aviso da bandeja uma vez por sessão, no primeiro fechamento.
     property bool hintShown: false
 
@@ -64,11 +66,14 @@ Window {
         id: watcher
         Component.onCompleted: {
             Theme.mono = monoFamily;
-            window.settings = window.view.page === "settings";
             if (window.view.page === "add")
                 list.startAdding();
+            else
+                window.page = window.view.page;
             tick();
+            listen();
         }
+        onShowRequested: window.showWindow()
     }
 
     Tray {
@@ -98,8 +103,8 @@ Window {
 
     Shortcut {
         sequences: [StandardKey.Cancel]
-        enabled: window.settings
-        onActivated: window.settings = false
+        enabled: window.page !== ""
+        onActivated: window.page = ""
     }
 
     Component {
@@ -112,7 +117,12 @@ Window {
             onReadConsoleChosen: (on) => watcher.setReadConsole(on)
             onAddressChosen: (address) => watcher.setConsole(address)
             onSearchRequested: watcher.findConsole()
-            onKeepSavesChosen: (on) => watcher.setKeepSaves(on)
+        }
+    }
+    Component {
+        id: changesPage
+        ChangesPage {
+            versions: JSON.parse(watcher.changes)
         }
     }
     Component {
@@ -146,8 +156,8 @@ Window {
         TopBar {
             Layout.fillWidth: true
             visible: !window.broken
-            settings: window.settings
-            onSettingsRequested: window.settings = !window.settings
+            page: window.page
+            onSettingsRequested: window.page = window.page === "settings" ? "" : "settings"
             screen: window.view
             onCheckRequested: watcher.checkNow()
             onSeenRequested: watcher.markSeen()
@@ -164,14 +174,14 @@ Window {
                 Layout.preferredWidth: Theme.list
                 Layout.fillHeight: true
                 screen: window.view
-                detached: window.settings
-                onPicked: window.settings = false
+                detached: window.page !== ""
+                onPicked: window.page = ""
                 onAddRequested: (address) => watcher.addProject(address)
             }
             Loader {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                sourceComponent: window.settings ? settingsPage : window.empty ? emptyPage : detailPage
+                sourceComponent: window.page === "settings" ? settingsPage : window.page === "changes" ? changesPage : window.empty ? emptyPage : detailPage
             }
         }
 
@@ -193,12 +203,36 @@ Window {
             }
             PlainText {
                 id: status
-                anchors { left: parent.left; right: parent.right; leftMargin: 16; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                anchors { left: parent.left; right: version.left; leftMargin: 16; rightMargin: 8; verticalCenter: parent.verticalCenter }
                 text: window.view.checking ? "Verificando" : window.view.sample ? "Dados de exemplo" : window.view.problem ?? window.checkedText(window.view.checkedAt)
                 color: window.view.problem !== null && !window.view.checking ? Theme.danger : Theme.textMuted
                 font.pointSize: Theme.sizeSmall
                 elide: Text.ElideRight
                 wrapMode: Text.NoWrap
+            }
+            T.AbstractButton {
+                id: version
+                anchors { right: parent.right; rightMargin: 8; top: parent.top; topMargin: 1; bottom: parent.bottom }
+                implicitWidth: contentItem.implicitWidth + 16
+                leftPadding: 8
+                rightPadding: 8
+                hoverEnabled: true
+                visible: !window.broken
+                text: "Versão " + watcher.version
+                Accessible.name: text + ", ver as mudanças"
+                onClicked: window.page = window.page === "changes" ? "" : "changes"
+                contentItem: PlainText {
+                    text: version.text
+                    color: version.hovered || window.page === "changes" ? Theme.text : Theme.textMuted
+                    font { pointSize: Theme.sizeSmall; underline: version.hovered }
+                    verticalAlignment: Text.AlignVCenter
+                    wrapMode: Text.NoWrap
+                }
+                background: Rectangle {
+                    color: "transparent"
+                    radius: Theme.radius
+                    border { width: version.visualFocus ? 2 : 0; color: Theme.accent }
+                }
             }
         }
     }

@@ -13,8 +13,6 @@ const HERE: Ipv4Addr = Ipv4Addr::LOCALHOST;
 struct Shared {
     files: BTreeMap<String, (Vec<u8>, String)>,
     log: Vec<String>,
-    /// Troca o conteúdo de um arquivo assim que ele for baixado.
-    trap: Option<(String, Vec<u8>)>,
 }
 
 pub(crate) struct FakeFtp {
@@ -44,14 +42,6 @@ impl FakeFtp {
 
     pub fn put(&self, path: &str, body: &[u8], date: &str) {
         self.shared.lock().unwrap().files.insert(path.into(), (body.into(), date.into()));
-    }
-
-    pub fn remove(&self, path: &str) {
-        self.shared.lock().unwrap().files.remove(path);
-    }
-
-    pub fn after_download(&self, path: &str, body: &[u8]) {
-        self.shared.lock().unwrap().trap = Some((path.into(), body.into()));
     }
 
     pub fn count(&self, verb: &str) -> usize {
@@ -109,12 +99,6 @@ fn serve(mut out: TcpStream, shared: &Mutex<Shared>) {
             "RETR" => {
                 say("150 vai");
                 data.take().unwrap().accept().unwrap().0.write_all(&files[arg].0).unwrap();
-                let mut shared = shared.lock().unwrap();
-                if let Some((path, body)) = shared.trap.take_if(|(path, _)| path == arg)
-                    && let Some(file) = shared.files.get_mut(&path)
-                {
-                    file.0 = body;
-                }
                 say("226 fim")
             }
             _ => say("550 nao"),

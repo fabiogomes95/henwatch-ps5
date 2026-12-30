@@ -38,10 +38,9 @@ pacotes/aur-bin/          PKGBUILD do programa pronto
 - Só lê e avisa. Nunca instala, envia, apaga ou inicia nada no console.
 - Ler do console é opcional e vem desligado. O `ftp.rs` só tem comandos de leitura: não acrescentar outro. No Payload Manager, só `GET`.
 - Versão no console: pelo SHA-256 do arquivo contra o `digest` dos Releases, nunca pelo nome. Só nexHEN e kstuff-ng (`console.rs`); o ElNino é página da web.
+- Saves ficam fora do app: o ps5upload já copia e devolve. A 0.8.0 copiava, e a pasta `saves` de quem usou não é apagada.
+- Um app por vez (`single.rs`), pela trava `aberto.trava`. Os exemplos não contam.
 - A última leitura fica em `console.json`. Console desligado não apaga o que se sabia.
-- Saves (`saves.rs`): copia para o computador, não grava no console. Baixa duas vezes e só guarda se as duas leituras e a lista da pasta forem iguais; o FTP mostra a hora sem segundos, então confere de novo na visita seguinte.
-- As cópias ficam em `saves/`, com a lista em `saves.json`. O app só apaga cópia antiga que ele mesmo fez, e nunca porque o save sumiu do console.
-- Save é dado pessoal: nada de save, código de usuário ou IP do console no repositório.
 - Nunca dizer que o console está atualizado: guardado não é o mesmo que rodando.
 - Comparar commits por SHA, nunca por data. Um PR antigo aceito hoje traz commits com data velha.
 - Merge não conta como mudança. Release nova é a publicada depois da última vista, pela data: um rascunho antigo publicado hoje tem `id` menor. O `id` evita avisar duas vezes.
@@ -84,9 +83,7 @@ pacotes/aur-bin/          PKGBUILD do programa pronto
 6. Ler do console o firmware e as versões guardadas. **Feita.**
 7. Pacote para o AUR. **Feita.** A cada versão, depois do Release: copiar o `pacotes/aur/PKGBUILD`, gerar o `.SRCINFO` e enviar, com o ok do Fabio. Quando o `compilar.yml` anexar o pacote ao Release, trocar a versão e o SHA-256 no `pacotes/aur-bin/PKGBUILD` e enviar também o `henwatch-ps5-bin`.
    - Se o Qt do Arch mudar e o programa pronto não abrir, só uma versão nova resolve: o arquivo já anexado não se troca.
-8. Guardar os saves do PS5 no computador, só copiando. **Feita.**
-9. Devolver um save ao console, com confirmação. É a única gravação permitida, e só quando o Fabio aprovar o desenho.
-10. Windows: instalador, bandeja e notificação de lá.
+8. Windows: instalador, bandeja e notificação de lá.
 
 Android fica fora por enquanto. Se voltar, o caminho é uma tela em Kotlin sobre o mesmo núcleo.
 
@@ -100,12 +97,13 @@ Uma etapa por vez. Não adiantar a próxima sem o ok do Fabio.
 - Contra o GitHub de verdade: `cargo run -p henwatch-core --example verificar`.
 - O `ao-vivo.yml` roda essa mesma verificação no servidor do GitHub a cada mudança no núcleo. Se falhar sozinho, pode ser o GitHub fora do ar.
 - Sem internet, na compilação de teste, `HENWATCH_API=http://127.0.0.1:PORTA` aponta a janela para um servidor local.
-- Mudou o visual: abrir com `cargo run -p henwatch-app -- --exemplo NOME` em `vazio`, `falha`, `longo`, `dia`, `ajustes`, `adicionar` e `console`, no claro e no escuro, só com o teclado e na janela mínima. O terminal não pode mostrar aviso do QML.
+- Mudou o visual: abrir com `cargo run -p henwatch-app -- --exemplo NOME` em `vazio`, `falha`, `longo`, `dia`, `ajustes`, `adicionar`, `console` e `mudancas`, no claro e no escuro, só com o teclado e na janela mínima. O terminal não pode mostrar aviso do QML.
 
 ## Versões
 - Cada etapa pronta vira uma versão. O número muda em três lugares: `Cargo.toml` da raiz (o `Cargo.lock` acompanha), `pacotes/aur/PKGBUILD` e `pacotes/linux/*.metainfo.xml`. O `lancar.yml` confere.
 - Mudança que quem usa percebe entra no `CHANGELOG.md`, em `Não publicado`, no mesmo commit.
 - Para lançar: passar `Não publicado` para a versão com a data, atualizar os links do rodapé, commit `chore: versão X.Y.Z` e tag `vX.Y.Z`. O `lancar.yml` publica o Release com o texto do `CHANGELOG.md`.
+- O `CHANGELOG.md` vai dentro do programa e aparece ao clicar na versão: escrever para quem usa.
 - O `CHANGELOG.md` diz também o que ainda não foi testado.
 
 ## Git

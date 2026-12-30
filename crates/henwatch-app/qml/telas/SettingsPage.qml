@@ -16,10 +16,8 @@ Rectangle {
     signal readConsoleChosen(bool on)
     signal addressChosen(string address)
     signal searchRequested
-    signal keepSavesChosen(bool on)
 
     readonly property var reading: screen.console
-    readonly property var saves: screen.saves
     // Um firmware lido do console pode ser mais novo que a lista do app.
     readonly property var versions: screen.firmware === "" || firmwares.indexOf(screen.firmware) >= 0 ? firmwares : [screen.firmware].concat(firmwares)
     readonly property bool fromConsole: reading.on && reading.firmware !== ""
@@ -30,20 +28,6 @@ Rectangle {
         const when = new Date(seconds * 1000);
         const hour = when.toLocaleTimeString(Qt.locale("pt_BR"), "HH:mm");
         return when.toDateString() === new Date().toDateString() ? "às " + hour : "em " + when.toLocaleDateString(Qt.locale("pt_BR"), "d 'de' MMMM") + ", às " + hour;
-    }
-
-    // "hoje, 21:17" ou "27/12, 20:00".
-    function shortMoment(seconds) {
-        const when = new Date(seconds * 1000);
-        const locale = Qt.locale("pt_BR");
-        const today = when.toDateString() === new Date().toDateString();
-        return (today ? "hoje" : when.toLocaleDateString(locale, "dd/MM")) + ", " + when.toLocaleTimeString(locale, "HH:mm");
-    }
-
-    // O caminho pode ter espaço, acento ou, no Windows, barra invertida.
-    function fileLink(path) {
-        const parts = path.replace(/\\/g, "/").split("/").map(encodeURIComponent).join("/").replace(/^([A-Za-z])%3A/, "/$1:");
-        return "file://" + parts;
     }
 
     color: Theme.bg
@@ -57,14 +41,32 @@ Rectangle {
             let owner = focused;
             while (owner && owner !== column)
                 owner = owner.parent;
-            if (!owner)
-                return;
-            const top = focused.mapToItem(contentItem, 0, 0).y;
-            const room = 24;
-            if (top - room < contentY)
-                contentY = Math.max(0, top - room);
-            else if (top + focused.height + room > contentY + height)
-                contentY = Math.min(contentHeight - height, top + focused.height + room - height);
+            if (owner)
+                reveal(focused);
+        }
+
+        property Item target: null
+        function reveal(item) {
+            target = item;
+            settle.restart();
+        }
+
+        // Um aviso que aparece muda a altura do que está em volta: espera a tela se arrumar.
+        Timer {
+            id: settle
+            interval: 50
+            onTriggered: {
+                if (!scroll.target)
+                    return;
+                const top = scroll.target.mapToItem(scroll.contentItem, 0, 0).y;
+                const end = top + scroll.target.height;
+                const room = 24;
+                if (top - room < scroll.contentY)
+                    scroll.contentY = Math.max(0, top - room);
+                else if (end + room > scroll.contentY + scroll.height)
+                    scroll.contentY = Math.min(scroll.contentHeight - scroll.height, end + room - scroll.height);
+                scroll.target = null;
+            }
         }
 
         anchors.fill: parent
@@ -172,70 +174,6 @@ Rectangle {
                 visible: page.reading.on && text !== ""
                 text: page.reading.busy ?? page.reading.problem ?? [page.lastReading, page.reading.hint ?? ""].filter((part) => part !== "").join("\n")
                 color: page.reading.busy === null && page.reading.problem !== null ? Theme.danger : Theme.textMuted
-                font.pointSize: Theme.sizeSmall
-            }
-            Toggle {
-                id: keeper
-                Layout.fillWidth: true
-                Layout.topMargin: 20
-                text: "Guardar os saves neste computador"
-                enabled: page.reading.on
-                checked: page.saves.on
-                onToggled: {
-                    page.keepSavesChosen(checked);
-                    checked = Qt.binding(() => page.saves.on);
-                }
-            }
-            PlainText {
-                Layout.fillWidth: true
-                Layout.topMargin: 8
-                Layout.leftMargin: keeper.leftPadding
-                text: keeper.enabled ? "Copia o que mudou a cada 15 minutos, com o PS5 ligado e o FTP aberto. A cópia só serve no mesmo PS5 e no mesmo usuário. O app ainda não devolve o save ao console." : "Ligue a leitura do console para usar."
-                color: Theme.textMuted
-                font.pointSize: Theme.sizeSmall
-            }
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.topMargin: 8
-                Layout.leftMargin: keeper.leftPadding
-                visible: page.saves.games.length > 0
-                spacing: 0
-                Repeater {
-                    model: page.saves.games
-                    RowLayout {
-                        id: game
-                        required property var modelData
-                        Layout.fillWidth: true
-                        Layout.topMargin: 4
-                        spacing: 12
-                        PlainText {
-                            Layout.fillWidth: true
-                            text: game.modelData.name
-                            font.pointSize: Theme.sizeSmall
-                            elide: Text.ElideRight
-                            wrapMode: Text.NoWrap
-                        }
-                        PlainText {
-                            text: page.shortMoment(game.modelData.at) + " · " + game.modelData.copies
-                            color: Theme.textMuted
-                            font.pointSize: Theme.sizeSmall
-                            wrapMode: Text.NoWrap
-                        }
-                    }
-                }
-                ActionButton {
-                    Layout.topMargin: 12
-                    text: "Abrir a pasta"
-                    onClicked: Qt.openUrlExternally(page.fileLink(page.saves.folder))
-                }
-            }
-            PlainText {
-                Layout.fillWidth: true
-                Layout.topMargin: 8
-                Layout.leftMargin: keeper.leftPadding
-                visible: page.saves.on && page.reading.on && text !== ""
-                text: page.saves.busy ? "Copiando os saves" : page.saves.problem ?? page.saves.hint ?? ""
-                color: !page.saves.busy && page.saves.problem !== null ? Theme.danger : Theme.textMuted
                 font.pointSize: Theme.sizeSmall
             }
             Rectangle {

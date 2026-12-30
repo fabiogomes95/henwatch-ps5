@@ -9,6 +9,7 @@ fn main() {
             "qml/telas/ProjectList.qml",
             "qml/telas/Detail.qml",
             "qml/telas/SettingsPage.qml",
+            "qml/telas/ChangesPage.qml",
             "qml/telas/AddProject.qml",
             "qml/componentes/FocusRing.qml",
             "qml/componentes/LineIcon.qml",
@@ -32,6 +33,7 @@ fn main() {
         .qrc("qml/icones/icones.qrc")
         .files(["src/bridge.rs"])
         .build();
+    println!("cargo::rerun-if-changed=../../CHANGELOG.md");
     println!("cargo::rerun-if-changed=include/system_font.h");
     println!("cargo::rerun-if-changed=include/window_icon.h");
 }

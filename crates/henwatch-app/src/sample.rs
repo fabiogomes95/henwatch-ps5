@@ -1,15 +1,12 @@
 //! Dados de exemplo, para conferir as telas sem depender do GitHub. O histórico do ElNino é real, de
 //! 22 a 27 de dezembro de 2026; as versões do nexHEN e do kstuff-ng não têm data nem notas.
 //!
-//! `henwatch --exemplo normal|vazio|falha|longo|dia|ajustes|adicionar|console`
+//! `henwatch --exemplo normal|vazio|falha|longo|dia|ajustes|adicionar|console|mudancas`
 use crate::{
     console::Desk,
-    saves::SaveDesk,
     view::{self, Known, Screen},
 };
-use henwatch_core::{
-    Answer, Asset, Change, Firmware, Kind, Mark, Project, Repo, Report, SavedGame, Settings, Source, Stored, parse_address,
-};
+use henwatch_core::{Answer, Asset, Change, Firmware, Kind, Mark, Project, Repo, Report, Settings, Source, Stored, parse_address};
 use serde::Deserialize;
 
 const HISTORY: &str = include_str!("../dados/elnino.json");
@@ -30,7 +27,6 @@ pub struct Sample {
     adding: bool,
     add_error: Option<String>,
     console: Desk,
-    saves: SaveDesk,
 }
 
 impl Sample {
@@ -52,6 +48,7 @@ impl Sample {
         }
         let page = match which {
             "ajustes" | "console" => "settings",
+            "mudancas" => "changes",
             "adicionar" => "add",
             _ => "",
         };
@@ -59,16 +56,7 @@ impl Sample {
             settings.set_firmware("14.23".parse().ok());
             settings.set_only_mine(true);
         }
-        let mut sample = Self {
-            known,
-            settings,
-            page,
-            checking: false,
-            adding: false,
-            add_error: None,
-            console: Desk::default(),
-            saves: SaveDesk::default(),
-        };
+        let mut sample = Self { known, settings, page, checking: false, adding: false, add_error: None, console: Desk::default() };
         match which {
             "dia" => sample.mark_seen(),
             "falha" => {
@@ -80,7 +68,6 @@ impl Sample {
             "console" => {
                 sample.set_read_console(true);
                 sample.search();
-                sample.set_keep_saves(true);
             }
             "adicionar" => {
                 if let Some(repo) = sample.start_add("SiSTR0/GoldHEN") {
@@ -102,17 +89,7 @@ impl Sample {
             ..view::screen(&self.known, &self.settings, self.checking)
         };
         self.console.show(&mut screen, &self.known, &self.settings);
-        screen.saves = self.saves.view(&self.settings);
         screen
-    }
-
-    pub fn set_keep_saves(&mut self, on: bool) {
-        self.settings.keep_saves = on;
-        let game = |name: &str, at, copies| SavedGame { name: name.into(), at, copies };
-        self.saves.sample = vec![
-            game("Jogo de exemplo", 1_798_585_200, 4),
-            game("Outro jogo, com um nome bem mais comprido que o normal", 1_798_412_400, 1),
-        ];
     }
 
     pub fn set_read_console(&mut self, on: bool) {

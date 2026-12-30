@@ -3,16 +3,30 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod bridge;
+mod changes;
 mod console;
 mod live;
 mod sample;
-mod saves;
+mod single;
 mod view;
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
 use cxx_qt_lib_extras::QApplication;
 
 fn main() -> std::process::ExitCode {
+    // Os exemplos não usam os dados do app. Se a trava falhar, melhor abrir do que não abrir.
+    let sample = std::env::args().any(|a| a == "--exemplo");
+    let mut door = if sample { None } else { live::data_folder().ok().and_then(|f| single::enter(&f).ok()) };
+    match &mut door {
+        Some(single::Door::Taken) => {
+            eprintln!("O HENwatch já está aberto. A janela dele vai aparecer.");
+            return std::process::ExitCode::SUCCESS;
+        }
+        Some(single::Door::Open(entry)) => {
+            *bridge::KNOCKS.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = entry.knocks.take();
+        }
+        None => {}
+    }
     // QApplication (não QGuiApplication): a bandeja nativa precisa do módulo Widgets.
     let mut app = QApplication::new();
     // É por este nome que o Plasma liga a janela ao ícone do menu.

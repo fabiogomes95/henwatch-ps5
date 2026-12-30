@@ -17,14 +17,11 @@ pub struct Settings {
     pub read_console: bool,
     #[serde(default)]
     pub console: Option<Ipv4Addr>,
-    /// Copiar os saves para este computador. Só vale com a leitura do console ligada.
-    #[serde(default)]
-    pub keep_saves: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { projects: default_projects(), firmware: None, only_mine: false, read_console: false, console: None, keep_saves: false }
+        Self { projects: default_projects(), firmware: None, only_mine: false, read_console: false, console: None }
     }
 }
 

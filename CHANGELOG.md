@@ -4,6 +4,19 @@ O que mudou em cada versão, da mais nova para a mais antiga. A numeração segu
 
 ## [Não publicado]
 
+## [0.9.0] - 2026-12-29
+
+O app volta a só avisar e ler: a cópia de saves saiu.
+
+### Adicionado
+- A versão do app, no rodapé. Clique nela para ver o que mudou em cada uma.
+
+### Alterado
+- Abrir o HENwatch com ele já aberto só mostra a janela.
+
+### Removido
+- `Guardar os saves neste computador`. O [ps5upload](https://github.com/phantomptr/ps5upload) faz isso melhor e também devolve o save ao console. As cópias que você já tem continuam em `~/.local/share/henwatch/saves`: o app não usa mais essa pasta e não apaga nada.
+
 ## [0.8.0] - 2026-12-29
 
 O app pode guardar no computador os saves do seu PS5, em várias versões. Continua só lendo do console.
@@ -107,7 +120,8 @@ Primeira versão, só com o núcleo e em código-fonte. Ainda não há janela, p
 - Detecção de histórico reescrito pelo autor.
 - `cargo run --example verificar`, para testar no terminal. Ainda não testado contra o GitHub de verdade.
 
-[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.8.0...HEAD
+[Não publicado]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/fabiogomes95/henwatch-ps5/compare/v0.5.0...v0.6.0

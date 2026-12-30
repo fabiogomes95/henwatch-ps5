@@ -20,6 +20,8 @@ pub mod qobject {
         #[qproperty(QString, screen, READ, NOTIFY)]
         #[qproperty(QString, mono_family, cxx_name = "monoFamily", READ, CONSTANT)]
         #[qproperty(QString, firmwares, READ, CONSTANT)]
+        #[qproperty(QString, version, READ, CONSTANT)]
+        #[qproperty(QString, changes, READ, CONSTANT)]
         type Watcher = super::WatcherRust;
 
         /// Consulta de novo todos os projetos.
@@ -72,26 +74,41 @@ pub mod qobject {
         #[cxx_name = "findConsole"]
         fn find_console(self: Pin<&mut Self>);
 
-        /// Liga a cópia dos saves para este computador.
+        /// Começa a atender quem abrir o app de novo.
         #[qinvokable]
-        #[cxx_name = "setKeepSaves"]
-        fn set_keep_saves(self: Pin<&mut Self>, on: bool);
+        fn listen(self: Pin<&mut Self>);
+
+        /// Alguém abriu o app de novo: é para mostrar a janela.
+        #[qsignal]
+        #[cxx_name = "showRequested"]
+        fn show_requested(self: Pin<&mut Self>);
     }
 
     impl cxx_qt::Threading for Watcher {}
 }
 
-use crate::{live::Live, sample::Sample, view::Screen};
+use crate::{changes, live::Live, sample::Sample, view::Screen};
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 use henwatch_core::Firmware;
-use std::{pin::Pin, time::Duration};
+use std::{
+    net::TcpListener,
+    pin::Pin,
+    sync::{Mutex, PoisonError},
+    time::Duration,
+};
+
+/// Por onde chega o pedido de quem abrir o app de novo. O `main` põe, e a janela pega.
+pub static KNOCKS: Mutex<Option<TcpListener>> = Mutex::new(None);
 
 pub struct WatcherRust {
     screen: QString,
     mono_family: QString,
     /// As versões para escolher, em JSON, da mais nova à mais antiga.
     firmwares: QString,
+    version: QString,
+    /// O que mudou em cada versão, em JSON.
+    changes: QString,
     data: Data,
 }
 
@@ -115,20 +132,19 @@ impl Default for WatcherRust {
         let data =
             Sample::from_args(std::env::args()).map_or_else(|| Data::Live(Box::new(Live::open())), |sample| Data::Sample(Box::new(sample)));
         let firmwares: Vec<String> = Firmware::known().map(|f| f.to_string()).collect();
-        Self { screen: json(&data.screen()), mono_family: qobject::fixed_font_family(), firmwares: json(&firmwares), data }
+        Self {
+            screen: json(&data.screen()),
+            mono_family: qobject::fixed_font_family(),
+            firmwares: json(&firmwares),
+            version: QString::from(changes::VERSION),
+            changes: json(&changes::versions()),
+            data,
+        }
     }
 }
 
 impl qobject::Watcher {
     fn check_now(mut self: Pin<&mut Self>) {
-        if let Data::Live(live) = &mut self.as_mut().rust_mut().data {
-            live.hurry_saves();
-        }
-        self.as_mut().save_games();
-        self.check_projects();
-    }
-
-    fn check_projects(mut self: Pin<&mut Self>) {
         // O `queue` só falha se a janela já fechou, e aí não há o que atualizar.
         let window = self.qt_thread();
         match &mut self.as_mut().rust_mut().data {
@@ -166,11 +182,10 @@ impl qobject::Watcher {
         self.refresh();
     }
 
-    fn tick(mut self: Pin<&mut Self>) {
+    fn tick(self: Pin<&mut Self>) {
         if matches!(&self.data, Data::Live(live) if live.is_time()) {
-            self.as_mut().check_projects();
+            self.check_now();
         }
-        self.save_games();
     }
 
     fn mark_seen(mut self: Pin<&mut Self>) {
@@ -303,34 +318,6 @@ impl qobject::Watcher {
         self.refresh();
     }
 
-    fn set_keep_saves(mut self: Pin<&mut Self>, on: bool) {
-        match &mut self.as_mut().rust_mut().data {
-            Data::Live(live) => live.set_keep_saves(on),
-            Data::Sample(sample) => sample.set_keep_saves(on),
-        }
-        self.as_mut().save_games();
-        self.refresh();
-    }
-
-    /// Copia os saves, se estiver ligado e for hora.
-    fn save_games(mut self: Pin<&mut Self>) {
-        let window = self.qt_thread();
-        let Data::Live(live) = &mut self.as_mut().rust_mut().data else { return };
-        let Some(job) = live.start_saving() else { return };
-        std::thread::spawn(move || {
-            let done = job.run();
-            window
-                .queue(move |mut watcher| {
-                    if let Data::Live(live) = &mut watcher.as_mut().rust_mut().data {
-                        live.finish_saving(done);
-                    }
-                    watcher.refresh();
-                })
-                .ok();
-        });
-        self.refresh();
-    }
-
     /// Lê o console, se estiver ligado e não houver outra leitura em andamento.
     fn read_console(mut self: Pin<&mut Self>) {
         let window = self.qt_thread();
@@ -350,6 +337,18 @@ impl qobject::Watcher {
             });
         }
         self.refresh();
+    }
+
+    fn listen(self: Pin<&mut Self>) {
+        let Some(knocks) = KNOCKS.lock().unwrap_or_else(PoisonError::into_inner).take() else { return };
+        let window = self.qt_thread();
+        std::thread::spawn(move || {
+            for _ in knocks.incoming().flatten() {
+                if window.queue(|watcher| watcher.show_requested()).is_err() {
+                    return;
+                }
+            }
+        });
     }
 
     fn refresh(mut self: Pin<&mut Self>) {

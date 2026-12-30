@@ -7,8 +7,10 @@ Rectangle {
     id: bar
 
     required property var screen
-    property bool settings: false
-    readonly property string subtitle: settings ? "Configurações" : screen.headline
+    // A tela aberta por cima da lista de projetos.
+    property string page: ""
+    readonly property bool settings: page === "settings"
+    readonly property string subtitle: settings ? "Configurações" : page === "changes" ? "Mudanças" : screen.headline
 
     signal settingsRequested
     signal checkRequested
@@ -70,7 +72,7 @@ Rectangle {
         ActionButton {
             text: "Marcar como visto"
             primary: true
-            visible: !bar.settings
+            visible: bar.page === ""
             enabled: bar.screen.news > 0 && !bar.screen.checking && !bar.screen.adding
             onClicked: bar.seenRequested()
         }
