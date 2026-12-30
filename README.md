@@ -2,13 +2,48 @@
 
 Avisa quando os projetos de homebrew do PS5 mudam no GitHub: ElNino, nexHEN, kstuff-ng e os que você adicionar. Mostra o que chegou desde a sua última visita e separa firmware e correções do resto.
 
-> **Em construção.** Já fica na bandeja verificando de fundo e avisa por notificação. Testado no KDE Plasma. Falta o instalador do Windows.
+> Testado no KDE Plasma. No Windows ainda não há instalador.
 
 ![Janela do HENwatch no tema claro](docs/img/claro.png)
 
 ![Janela do HENwatch no tema escuro](docs/img/escuro.png)
 
-O app lê páginas públicas do GitHub e avisa. Se você ligar `Ler do console`, também lê do PS5, pela rede de casa, o firmware e as versões guardadas do nexHEN e do kstuff-ng. Não instala, não envia e não muda nada nele.
+## Instalar
+
+No Arch e no CachyOS, pelo [AUR](https://aur.archlinux.org/packages/henwatch-ps5):
+
+```bash
+paru -S henwatch-ps5
+```
+
+O pacote é compilado no seu computador, então a primeira instalação leva alguns minutos. Depois, abra o HENwatch pelo menu de aplicativos. Em outros sistemas, veja [como compilar](#compilar-e-abrir).
+
+## O que ele faz
+
+- **Verifica de hora em hora** e avisa por notificação. Fechar a janela não fecha o app: ele continua na bandeja, e `Sair` fica no menu do ícone.
+- **Separa o que importa:** firmware e correções aparecem em destaque. Se você informar o firmware do seu PS5, dá para avisar só do que afeta ele.
+- **Acompanha outros projetos:** em `Adicionar projeto`, cole `dono/projeto` ou o link do GitHub.
+- **Lê do PS5, se você quiser:** mostra o firmware e a versão guardada do nexHEN e do kstuff-ng.
+
+Na primeira vez, o app só registra o ponto de partida: as novidades aparecem a partir daí.
+
+## Ler do console
+
+![Configurações com a leitura do console ligada, com dados de exemplo](docs/img/console.png)
+
+Vem desligado. Para usar, abra a engrenagem e ligue `Ler do console`. O app procura o PS5 na rede de casa, ou usa o IP que você digitar.
+
+- **Para o firmware,** basta o PS5 estar ligado.
+- **Para as versões,** ele precisa estar desbloqueado e com o FTP aberto, na porta 2121 ou 2120.
+- **Só lê.** Não instala, não envia e não muda nada no console.
+- **Guardado não quer dizer rodando:** o app vê o arquivo, não o que está em uso.
+- O ElNino não aparece porque é uma página da web, não um arquivo no console.
+
+Testado num PS5 com firmware 14.42 e o FTP do nexHEN.
+
+## Onde ficam os dados
+
+Em `~/.local/share/henwatch/`: o que você já viu (`estado.json`), as suas escolhas (`ajustes.json`) e a última leitura do PS5 (`console.json`). O app só fala com o GitHub e, se você ligar, com o seu console.
 
 ## Compilar e abrir
 
@@ -25,8 +60,6 @@ No Ubuntu 24.04 ou mais novo, instale o Rust 1.88 ou mais novo pelo [rustup](htt
 sudo apt install build-essential libgl-dev qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-layouts qml6-module-qtquick-templates qml6-module-qtqml-workerscript qml6-module-qt-labs-platform libqt6svg6
 cargo run -p henwatch-app
 ```
-
-Na primeira vez, o app só registra o ponto de partida: as novidades aparecem a partir daí. O que você já viu fica em `~/.local/share/henwatch/estado.json`, e as suas escolhas, em `ajustes.json`, na mesma pasta.
 
 Para ver as telas com dados de exemplo, acrescente `-- --exemplo` com `normal`, `vazio`, `falha`, `longo`, `dia`, `ajustes`, `adicionar` ou `console`.
 
@@ -46,7 +79,7 @@ cargo run -p henwatch-core --example verificar -- --desde 34bfec132ba5f9b212c2be
 
 ## English
 
-PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. Work in progress: it runs in the system tray, checks hourly in the background and notifies on updates; a Windows installer comes next.
+PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. It runs in the system tray, checks hourly and notifies on updates. Optionally, it reads the firmware and the stored nexHEN and kstuff-ng versions from your PS5 over the local network, read-only. The interface is in Portuguese. On Arch, install `henwatch-ps5` from the AUR; there is no Windows installer yet.
 
 ## Aviso
 

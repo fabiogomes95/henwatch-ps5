@@ -78,7 +78,7 @@ pacotes/aur/              PKGBUILD
 4. Bandeja e notificação. **Feita.**
 5. `Meu console` (firmware) e `Adicionar projeto`. **Feita.**
 6. Ler do console o firmware e as versões guardadas. **Feita.**
-7. Pacote para o AUR. Receita pronta em `pacotes/aur/`; falta publicar.
+7. Pacote para o AUR. **Feita.** A cada versão, depois do Release: copiar o `pacotes/aur/PKGBUILD`, gerar o `.SRCINFO` e enviar, com o ok do Fabio.
 8. Windows: instalador, bandeja e notificação de lá.
 
 Android fica fora por enquanto. Se voltar, o caminho é uma tela em Kotlin sobre o mesmo núcleo.
