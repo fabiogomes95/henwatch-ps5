@@ -10,13 +10,13 @@ Avisa quando os projetos de homebrew do PS5 mudam no GitHub: ElNino, nexHEN, kst
 
 ## Instalar
 
-No Arch e no CachyOS, pelo [AUR](https://aur.archlinux.org/packages/henwatch-ps5):
+No Arch e no CachyOS, pelo [AUR](https://aur.archlinux.org/packages/henwatch-ps5-bin):
 
 ```bash
-paru -S henwatch-ps5
+paru -S henwatch-ps5-bin
 ```
 
-O pacote é compilado no seu computador, então a primeira instalação leva alguns minutos. Depois, abra o HENwatch pelo menu de aplicativos. Em outros sistemas, veja [como compilar](#compilar-e-abrir).
+Esse já vem compilado. Se preferir compilar no seu computador, o que leva alguns minutos, use o [`henwatch-ps5`](https://aur.archlinux.org/packages/henwatch-ps5). Depois, abra o HENwatch pelo menu de aplicativos. Em outros sistemas, veja [como compilar](#compilar-e-abrir).
 
 ## O que ele faz
 
@@ -89,7 +89,7 @@ cargo run -p henwatch-core --example verificar -- --desde 34bfec132ba5f9b212c2be
 
 ## English
 
-PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. It runs in the system tray, checks hourly and notifies on updates. Optionally, it reads the firmware and the stored nexHEN and kstuff-ng versions from your PS5 over the local network, read-only, and keeps versioned backups of your save files. The interface is in Portuguese. On Arch, install `henwatch-ps5` from the AUR; there is no Windows installer yet.
+PS5 homebrew update notifier for Linux and Windows. It tracks El Nino (ElNino), nexHEN and kstuff-ng on GitHub and tells you what changed since your last visit. It runs in the system tray, checks hourly and notifies on updates. Optionally, it reads the firmware and the stored nexHEN and kstuff-ng versions from your PS5 over the local network, read-only, and keeps versioned backups of your save files. The interface is in Portuguese. On Arch, install `henwatch-ps5-bin` (prebuilt) or `henwatch-ps5` from the AUR; there is no Windows installer yet.
 
 ## Aviso
 

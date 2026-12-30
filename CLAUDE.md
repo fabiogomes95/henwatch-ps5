@@ -21,7 +21,8 @@ crates/henwatch-app/
   dados/                  dados de exemplo
 docs/                     DESIGN.md, DESIGN-BASE.md e imagens
 pacotes/linux/            atalho do menu e ficha do app
-pacotes/aur/              PKGBUILD
+pacotes/aur/              PKGBUILD que compila
+pacotes/aur-bin/          PKGBUILD do programa pronto
 ```
 - Na raiz, só o que o GitHub, o Cargo ou as ferramentas procuram lá. Arquivo novo na raiz: perguntar antes.
 - Nome de arquivo e de tipo em inglês no código; pasta e documento em português.
@@ -81,7 +82,8 @@ pacotes/aur/              PKGBUILD
 4. Bandeja e notificação. **Feita.**
 5. `Meu console` (firmware) e `Adicionar projeto`. **Feita.**
 6. Ler do console o firmware e as versões guardadas. **Feita.**
-7. Pacote para o AUR. **Feita.** A cada versão, depois do Release: copiar o `pacotes/aur/PKGBUILD`, gerar o `.SRCINFO` e enviar, com o ok do Fabio.
+7. Pacote para o AUR. **Feita.** A cada versão, depois do Release: copiar o `pacotes/aur/PKGBUILD`, gerar o `.SRCINFO` e enviar, com o ok do Fabio. Quando o `compilar.yml` anexar o pacote ao Release, trocar a versão e o SHA-256 no `pacotes/aur-bin/PKGBUILD` e enviar também o `henwatch-ps5-bin`.
+   - Se o Qt do Arch mudar e o programa pronto não abrir, só uma versão nova resolve: o arquivo já anexado não se troca.
 8. Guardar os saves do PS5 no computador, só copiando. **Feita.**
 9. Devolver um save ao console, com confirmação. É a única gravação permitida, e só quando o Fabio aprovar o desenho.
 10. Windows: instalador, bandeja e notificação de lá.
