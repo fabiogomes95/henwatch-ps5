@@ -3,7 +3,7 @@
 
 pkgname=henwatch-ps5-bin
 _name=henwatch-ps5
-pkgver=0.9.0
+pkgver=0.10.0
 pkgrel=1
 pkgdesc='Avisa quando os projetos de homebrew do PS5 mudam no GitHub (já compilado)'
 arch=('x86_64')
@@ -14,7 +14,7 @@ provides=("$_name=$pkgver")
 conflicts=("$_name")
 options=('!strip' '!debug')
 source=("$url/releases/download/v$pkgver/$_name-$pkgver-1-x86_64.pkg.tar.zst")
-sha256sums=('fb66aafdf9ff45b0a67571788d6baa9dfbf1da41d7b783bfe67e58ee54a5ca2e')
+sha256sums=('664aace8c46ef165a20e8f6e8910ba2e7687b3b8efef00a3f17a3be2a48d6b58')
 
 package() {
   cp -a "$srcdir/usr" "$pkgdir/"
